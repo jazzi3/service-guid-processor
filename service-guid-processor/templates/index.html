@@ -30,7 +30,7 @@
   .token-wrap { display:flex; gap:8px; align-items:center; } .token-wrap input { flex:1; min-width:0; }
   .azure-token-wrap { display:flex; gap:8px; align-items:center; } .azure-token-wrap input { flex:1; min-width:0; }
   .hero input { background:#ffffff14; border-color:#ffffff26; color:#fff; } .hero input::placeholder { color:#8190b4; }
-  .hero input:focus { border-color:#8da2ff; box-shadow:0 0 0 3px #4361ee55; } .hero .codes input[readonly] { color:#c7d2f0; background:#ffffff0a; }
+  .hero input:focus { border-color:#8da2ff; box-shadow:0 0 0 3px #4361ee55; }
   #token.auth-expired { color:#ffb4ab; border-color:var(--bad); background:#dc262633; }
   .token-expired { color:#ff9d94; font-weight:700; margin-left:6px; text-transform:none; letter-spacing:0; }
 
@@ -169,9 +169,9 @@
       </div>
     </div>
     <div class="codes">
-      <div><label for="organization-code" title="Organization code">Organization</label><input id="organization-code" type="text" value="U002" readonly required></div>
-      <div><label for="group-code" title="Group code">Group</label><input id="group-code" type="text" value="D600" readonly required></div>
-      <div><label for="source-code" title="Source code">Source</label><input id="source-code" type="text" value="D600" readonly required></div>
+      <div><label for="organization-code" title="Organization code">Organization</label><input id="organization-code" type="text" value="U002" required></div>
+      <div><label for="group-code" title="Group code">Group</label><input id="group-code" type="text" value="D600" required></div>
+      <div><label for="source-code" title="Source code">Source</label><input id="source-code" type="text" value="D600" required></div>
     </div>
   </form>
   </div></div>
