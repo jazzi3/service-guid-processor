@@ -619,10 +619,11 @@
   });
   $("generate-azure-token").onclick = async event => {
     const button = event.currentTarget;
+    const generationMode = processingMode;
     button.disabled = true;
     button.textContent = "Generating...";
     try {
-      if (processingMode === "local") {
+      if (generationMode === "local") {
         const tokenUrl = `${LOCAL_API_BASE}/api/azure-token`;
         const response = await fetch(tokenUrl, { method: "POST" });
         const data = await response.json();
@@ -642,6 +643,7 @@
       }
       $("copy-azure-token").disabled = false;
     } catch (error) {
+      if (processingMode !== generationMode) return;
       const message = error instanceof TypeError
         ? "Could not reach the Azure CLI on this PC. Start the local app at http://127.0.0.1:8000, then try again."
         : error instanceof Error ? error.message : "Could not generate Azure Token.";
