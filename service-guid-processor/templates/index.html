@@ -575,39 +575,26 @@
   }
 
   $("save-token").onclick = () => { const t = $("token").value.trim(); if (!t) return showError("Enter a token before saving it."); store.set("service-guid-bearer-token", t); updateTokenPill(); showToast("Token saved for future requests."); };
-  let msalConfig = null;
-  let msalApp = null;
-  let msalConfigError = "";
-  const generateAzureTokenButton = $("generate-azure-token");
-  generateAzureTokenButton.disabled = true;
-  const msalConfigReady = (async () => {
-    const response = await fetch("/api/auth-config", { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || "Microsoft sign-in is not configured.");
-    if (!window.msal || !data.client_id || !data.tenant_id || !data.scope) {
-      throw new Error("Microsoft sign-in configuration or the MSAL library is unavailable.");
-    }
-    msalConfig = data;
-    msalApp = new window.msal.PublicClientApplication({
-      auth: {
-        clientId: msalConfig.client_id,
-        authority: `https://login.microsoftonline.com/${encodeURIComponent(msalConfig.tenant_id)}`,
-        redirectUri: location.origin,
-      },
-    });
-  })().catch(error => {
-    msalConfigError = error instanceof Error ? error.message : "Could not load Microsoft sign-in configuration.";
-  }).finally(() => {
-    generateAzureTokenButton.disabled = false;
-  });
   $("generate-azure-token").onclick = async event => {
     const button = event.currentTarget;
     button.disabled = true;
     button.textContent = "Generating...";
     try {
-      await msalConfigReady;
-      if (msalConfigError || !msalConfig || !msalApp) throw new Error(msalConfigError || "Microsoft sign-in is not configured.");
-      const result = await msalApp.loginPopup({ scopes: [msalConfig.scope] });
+      const authConfigUrl = apiUrl("/api/auth-config");
+      const response = await fetch(authConfigUrl, { cache: "no-store" });
+      const config = await response.json();
+      if (!response.ok) throw new Error(config.detail || "Microsoft sign-in is not configured.");
+      if (!window.msal || !config.client_id || !config.tenant_id || !config.scope) {
+        throw new Error("Microsoft sign-in configuration or the MSAL library is unavailable.");
+      }
+      const msalApp = new window.msal.PublicClientApplication({
+        auth: {
+          clientId: config.client_id,
+          authority: `https://login.microsoftonline.com/${encodeURIComponent(config.tenant_id)}`,
+          redirectUri: new URL(authConfigUrl).origin,
+        },
+      });
+      const result = await msalApp.loginPopup({ scopes: [config.scope] });
       if (!result.accessToken) throw new Error("Microsoft sign-in did not return an access token for the configured API scope.");
       $("azure-token").value = result.accessToken;
       $("copy-azure-token").disabled = false;

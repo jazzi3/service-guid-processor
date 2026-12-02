@@ -14,7 +14,7 @@ It supports:
 - Automatic Google Sheets save after processing: new serviceGUIDs are appended, while existing GUID rows keep their metadata and have Status/Response refreshed
 - Failure dashboard with inclusive Date From/Date To filters and a dynamic pivot table of trimmed failure reasons, daily totals, and grand totals
 - Report view with date-filtered Google Sheets rows and an Excel workbook download
-- Azure access-token generation using the local Azure CLI account
+- Azure access-token generation through the configured Microsoft identity platform app
 
 ## Run on localhost (Windows)
 
@@ -80,6 +80,8 @@ and in the local `.env.local` file. The scope must be a delegated scope that
 the API receiving the bearer token accepts. No client secret or Azure CLI is
 used by the page. The generated access token appears in the Azure Token field;
 use it as the Bearer token only if the API accepts that scope.
+When **Local processing** is selected, token generation loads this configuration
+from the local app and uses its origin as the sign-in redirect URI.
 
 To start the local helper automatically at Windows sign-in, run
 `.\install-azure-token-helper.ps1` once from PowerShell in this project folder.
