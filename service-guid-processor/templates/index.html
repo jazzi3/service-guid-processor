@@ -514,6 +514,28 @@
     widths.forEach((w, c) => ths[c].style.width = Math.floor(w * k) + "px");
   }
   function clearValidation() { document.querySelectorAll("#guid-rows input.invalid").forEach(i => i.classList.remove("invalid")); $("message").textContent = ""; }
+  function clearDisplayedErrors() {
+    clearValidation();
+    ["dashboard-message", "report-message"].forEach(id => {
+      const message = $(id);
+      if (message.classList.contains("error-text")) {
+        message.textContent = "";
+        message.classList.remove("error-text");
+      }
+    });
+    document.querySelectorAll(".table-state.error-text").forEach(cell => {
+      cell.closest("tr").remove();
+      cell.closest("table").setAttribute("aria-busy", "false");
+    });
+    const toast = $("toast");
+    if (toast.classList.contains("error")) {
+      toast.className = "toast";
+      toast.textContent = "";
+    }
+  }
+  document.addEventListener("click", event => {
+    if (event.target instanceof Element && event.target.closest("button")) clearDisplayedErrors();
+  }, true);
   function lockFirstCell(lock) { const c = document.querySelector("#guid-rows tr:first-child input"); if (c) { c.readOnly = lock; c.classList.toggle("editable", !lock); } }
   const GUID_RE = /^[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}$/i;
   function validDate(v) {
