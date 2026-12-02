@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Service GUID Processor</title>
+<script src="https://alcdn.msauth.net/browser/2.39.0/js/msal-browser.min.js"></script>
 <style>
   :root {
     --bg:#eef1f7; --surface:#fff; --soft:#f5f7fb; --line:#e6eaf2; --text:#0f172a; --muted:#64748b;
@@ -24,6 +25,8 @@
   .logo { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; color:#fff; font-weight:800; background:linear-gradient(135deg,#4361ee,#22d3ee); box-shadow:0 6px 18px #4361ee66; }
   .badge { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:#34d39922; color:#6ee7b7; font-size:12px; font-weight:700; white-space:nowrap; }
   .badge::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .hero button.mode-toggle { border:0; background:#34d39922; color:#6ee7b7; }
+  .hero button.mode-toggle:hover:not(:disabled) { background:#34d39933; }
   #start-form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px 28px; padding:22px 0 68px; }
   .g-auth { flex:1 1 440px; min-width:0; } .codes { display:grid; grid-template-columns:repeat(3,112px); gap:10px; }
   label { display:block; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:#9fb0d6; margin:0 0 6px; }
@@ -140,7 +143,7 @@
 <div class="hero"><div class="wrap">
   <header class="topbar">
     <div class="brand"><div class="logo">G</div><div><h1>Service GUID Processor</h1><p class="muted">Send serviceGUID requests and monitor every result in real time.</p></div></div>
-    <span class="badge" id="mode-badge">Local processing</span>
+    <button type="button" class="badge mode-toggle" id="mode-badge" aria-pressed="false" title="Switch processing destination">Online processing</button>
   </header>
 
   <form id="start-form" autocomplete="off">
@@ -250,9 +253,27 @@
 <div id="toast" class="toast"></div>
 
 <script>
-  const DEMO_FALLBACK = true; // preview only: simulates a job when /api/jobs does not exist. Set to false in production.
   const $ = id => document.getElementById(id); let jobId = null, socket = null, demo = null, toastTimer, dashboardController = null, reportController = null, dashboardLoaded = false, reportLoaded = false, tablePasteLocked = false, statusFilter = "";
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  const LOCAL_API_BASE = "http://127.0.0.1:8000";
+  const isLocalPage = ["localhost", "127.0.0.1"].includes(location.hostname);
+  const ONLINE_API_BASE = isLocalPage ? "https://service-guid-processor.onrender.com" : location.origin;
+  let processingMode = isLocalPage ? "local" : "online";
+  function apiUrl(path) { return `${processingMode === "local" ? LOCAL_API_BASE : ONLINE_API_BASE}${path}`; }
+  function updateProcessingMode() {
+    const localMode = processingMode === "local";
+    $("mode-badge").textContent = `${localMode ? "Local" : "Online"} processing`;
+    $("mode-badge").setAttribute("aria-pressed", String(localMode));
+  }
+  $("mode-badge").onclick = () => {
+    processingMode = processingMode === "local" ? "online" : "local";
+    updateProcessingMode();
+    dashboardLoaded = false;
+    reportLoaded = false;
+    if (!$("dashboard-view").hidden) loadDashboard();
+    if (!$("report-view").hidden) loadReport();
+  };
+  updateProcessingMode();
   function localDateString() { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; }
   $("date-from").value = localDateString(); $("date-to").value = localDateString();
   $("report-date-from").value = localDateString(); $("report-date-to").value = localDateString();
@@ -317,7 +338,7 @@
     setTableStatus("pivot-table", "Loading failure reasons…", { loading: true });
     try {
       const query = params.toString();
-      const response = await fetch(`/api/dashboard${query ? `?${query}` : ""}`, { cache: "no-store", signal: controller.signal });
+      const response = await fetch(apiUrl(`/api/dashboard${query ? `?${query}` : ""}`), { cache: "no-store", signal: controller.signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not load dashboard data.");
       renderPivot(data); dashboardLoaded = true;
@@ -376,7 +397,7 @@
     $("report-count").textContent = "Loading…";
     setTableStatus("report-table", "Loading processing report…", { loading: true });
     try {
-      const response = await fetch(`/api/report?${reportQuery()}`, { cache: "no-store", signal: controller.signal });
+      const response = await fetch(apiUrl(`/api/report?${reportQuery()}`), { cache: "no-store", signal: controller.signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not load report data.");
       renderReport(data); reportLoaded = true;
@@ -398,7 +419,7 @@
     }
     const button = $("report-download"); button.disabled = true;
     try {
-      const response = await fetch(`/api/report/export?${reportQuery()}`, { cache: "no-store" });
+      const response = await fetch(apiUrl(`/api/report/export?${reportQuery()}`), { cache: "no-store" });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.detail || "Could not export report.");
@@ -554,26 +575,44 @@
   }
 
   $("save-token").onclick = () => { const t = $("token").value.trim(); if (!t) return showError("Enter a token before saving it."); store.set("service-guid-bearer-token", t); updateTokenPill(); showToast("Token saved for future requests."); };
+  let msalConfig = null;
+  let msalApp = null;
+  let msalConfigError = "";
+  const generateAzureTokenButton = $("generate-azure-token");
+  generateAzureTokenButton.disabled = true;
+  const msalConfigReady = (async () => {
+    const response = await fetch("/api/auth-config", { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Microsoft sign-in is not configured.");
+    if (!window.msal || !data.client_id || !data.tenant_id || !data.scope) {
+      throw new Error("Microsoft sign-in configuration or the MSAL library is unavailable.");
+    }
+    msalConfig = data;
+    msalApp = new window.msal.PublicClientApplication({
+      auth: {
+        clientId: msalConfig.client_id,
+        authority: `https://login.microsoftonline.com/${encodeURIComponent(msalConfig.tenant_id)}`,
+        redirectUri: location.origin,
+      },
+    });
+  })().catch(error => {
+    msalConfigError = error instanceof Error ? error.message : "Could not load Microsoft sign-in configuration.";
+  }).finally(() => {
+    generateAzureTokenButton.disabled = false;
+  });
   $("generate-azure-token").onclick = async event => {
     const button = event.currentTarget;
     button.disabled = true;
     button.textContent = "Generating...";
     try {
-      const tokenUrl = location.hostname === "service-guid-processor.onrender.com"
-        ? "http://127.0.0.1:8000/api/azure-token"
-        : "/api/azure-token";
-      const response = await fetch(tokenUrl, { method: "POST" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Could not generate Azure Token.");
-      if (typeof data.access_token !== "string" || !data.access_token) {
-        throw new Error("The Azure token response did not contain an access token.");
-      }
-      $("azure-token").value = data.access_token;
+      await msalConfigReady;
+      if (msalConfigError || !msalConfig || !msalApp) throw new Error(msalConfigError || "Microsoft sign-in is not configured.");
+      const result = await msalApp.loginPopup({ scopes: [msalConfig.scope] });
+      if (!result.accessToken) throw new Error("Microsoft sign-in did not return an access token for the configured API scope.");
+      $("azure-token").value = result.accessToken;
       $("copy-azure-token").disabled = false;
     } catch (error) {
-      const message = error instanceof TypeError
-        ? "Could not reach the Azure CLI on this PC. Start the local app at http://127.0.0.1:8000, then try again."
-        : error instanceof Error ? error.message : "Could not generate Azure Token.";
+      const message = error instanceof Error ? error.message : "Could not generate Azure Token.";
       showError(message);
     } finally {
       button.disabled = false;
@@ -619,7 +658,7 @@
     $("clear-table").disabled = true;
     try {
       if (jobId && !$("cancel").disabled) {
-        const response = await fetch(`/api/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" });
+        const response = await fetch(apiUrl(`/api/jobs/${encodeURIComponent(jobId)}/cancel`), { method: "POST" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.detail || "The active job could not be cancelled.");
       }
@@ -643,11 +682,10 @@
     filterRows();
   });
 
-  // Demo simulation (preview only, see DEMO_FALLBACK)
+  // Demo simulation for an explicit unsupported-endpoint response.
   function runDemo(guids) {
     const me = demo = { cancelled: false }, results = [], total = guids.length; let i = 0;
     const st = { total, completed: 0, successful: 0, failed: 0, remaining: total, current: "", status_message: "Demo mode: simulated responses, no request was sent.", state: "processing", results };
-    $("mode-badge").textContent = "Demo mode";
     const step = () => {
       if (me.cancelled) { if (demo === me) { st.state = "cancelled"; st.current = ""; render(st); } return; }
       if (i >= total) { st.state = "completed"; st.current = ""; st.status_message = "Finished"; render(st); return; }
@@ -684,22 +722,29 @@
     ]))).filter(row => row.serviceguid);
     form.append("records", JSON.stringify(records));
     form.append("organization_code", $("organization-code").value.trim()); form.append("group_code", $("group-code").value.trim()); form.append("source_code", $("source-code").value.trim());
-    $("start").disabled = true; $("clear-table").disabled = true; lockFirstCell(true);
+    $("start").disabled = true; $("clear-table").disabled = true; $("mode-badge").disabled = true; lockFirstCell(true);
     try {
-      let response = null; try { response = await fetch("/api/jobs", { method: "POST", body: form }); } catch {}
-      if (DEMO_FALLBACK && (!response || [404, 405].includes(response.status))) { $("cancel").disabled = false; return runDemo([...new Set(gridValues())]); }
-      if (!response) throw new Error("Could not reach the server.");
+      const response = await fetch(apiUrl("/api/jobs"), { method: "POST", body: form });
+      if ([404, 405].includes(response.status)) {
+        $("mode-badge").disabled = false;
+        $("cancel").disabled = false;
+        return runDemo([...new Set(gridValues())]);
+      }
       const data = await response.json(); if (!response.ok) throw new Error(data.detail);
       connect(data.job_id);
-    } catch (err) { showError(err.message); $("start").disabled = false; $("clear-table").disabled = false; lockFirstCell(false); }
+    } catch (err) { showError(err.message); $("start").disabled = false; $("clear-table").disabled = false; $("mode-badge").disabled = false; lockFirstCell(false); }
   };
   function connect(id) {
     jobId = id; $("cancel").disabled = false;
-    socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/jobs/${id}`);
+    $("mode-badge").disabled = true;
+    const socketUrl = new URL(apiUrl(`/ws/jobs/${encodeURIComponent(id)}`));
+    socketUrl.protocol = socketUrl.protocol === "https:" ? "wss:" : "ws:";
+    socket = new WebSocket(socketUrl);
     socket.onmessage = event => { const data = JSON.parse(event.data); render(data); if (data.state === "completed" || data.state === "cancelled") socket.close(); };
+    socket.onclose = () => { $("mode-badge").disabled = false; };
     socket.onerror = () => showError("Live progress connection failed. Refresh to reconnect.");
   }
-  $("cancel").onclick = async () => { if (demo) { demo.cancelled = true; return; } if (jobId) await fetch(`/api/jobs/${jobId}/cancel`, { method: "POST" }); };
+  $("cancel").onclick = async () => { if (demo) { demo.cancelled = true; return; } if (jobId) await fetch(apiUrl(`/api/jobs/${jobId}/cancel`), { method: "POST" }); };
   $("download").onclick = () => {
     const rows = [...$("guid-rows").rows].map(row => [...row.querySelectorAll("input")].map(input => input.value).concat(row.dataset.status || "", row.dataset.response || ""));
     const csv = [[...INPUT_FIELDS, "Status", "Response"], ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
@@ -709,7 +754,7 @@
   };
   $("retry").onclick = async () => {
     if (demo) { const failed = demo.state.results.filter(r => r.Status !== "Success").map(r => r.serviceGUID); $("completion").textContent = ""; $("retry").hidden = true; $("download").hidden = true; $("cancel").disabled = false; return runDemo(failed); }
-    const response = await fetch(`/api/jobs/${jobId}/retry`, { method: "POST" }); const data = await response.json();
+    const response = await fetch(apiUrl(`/api/jobs/${jobId}/retry`), { method: "POST" }); const data = await response.json();
     if (!response.ok) return showError(data.detail);
     $("completion").textContent = ""; $("retry").hidden = true; connect(data.job_id);
   };

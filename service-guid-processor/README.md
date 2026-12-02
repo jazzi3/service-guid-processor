@@ -66,21 +66,27 @@ credentials, so both flows use the same endpoint. Otherwise configure
 also be the same token used by that script; save it in the page before starting
 a job.
 
-To use **Generate Azure Token**, install Azure CLI and run `az login` in CMD on
-the computer whose browser you are using. Keep the local app running at
-`http://127.0.0.1:8000`; when the page is opened from Render, the browser
-requests a token from that local app, which runs
-`az account get-access-token --resource-type oss-rdbms`. The local app accepts
-this request only from the configured Render site or its own local page. The
-generated token is separate from the service API bearer token.
+Select **Local processing** to send API requests to the local app at
+`http://127.0.0.1:8000`; select **Online processing** to use the hosted app.
+The local app must be running for local processing. The mode control also
+routes dashboard, report, job, and progress requests.
+
+**Generate Azure Token** opens a Microsoft sign-in popup using MSAL.js. Register
+the app as a single-page application and add the Render URL and local URLs
+(`https://service-guid-processor.onrender.com`,
+`http://127.0.0.1:8000`, and `http://localhost:8000`) as redirect URIs.
+Configure `MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, and `MSAL_API_SCOPE` in Render
+and in the local `.env.local` file. The scope must be a delegated scope that
+the API receiving the bearer token accepts. No client secret or Azure CLI is
+used by the page. The generated access token appears in the Azure Token field;
+use it as the Bearer token only if the API accepts that scope.
 
 To start the local helper automatically at Windows sign-in, run
 `.\install-azure-token-helper.ps1` once from PowerShell in this project folder.
 This creates a per-user Windows Startup shortcut and starts a supervisor that
-restarts the helper if it exits. Run
+restarts the local app if it exits. Run
 `.\install-azure-token-helper.ps1 -Uninstall` to remove the startup shortcut.
-Azure CLI and this PC must be available and signed in before token generation
-can work from the live site. Startup output is written to
+The local app must be running to use Local processing. Startup output is written to
 `results\azure-token-helper.log`.
 
 Paste one serviceGUID per line into the page. The web app sends the same POST URL, query parameters, JSON payload, and
@@ -100,7 +106,8 @@ service restarts; download results before ending a long session.
 2. In Render, choose **New > Blueprint** and select the GitHub repository.
 3. Confirm the service created from `render.yaml`.
 4. In the service's environment settings, set `API_URL`. Set
-	`API_USERNAME` and `API_PASSWORD` if the upstream API needs them.
+	`API_USERNAME` and `API_PASSWORD` if the upstream API needs them. Configure
+	`MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, and `MSAL_API_SCOPE` for Microsoft sign-in.
 5. Deploy and open the generated `https://...onrender.com` URL.
 
 The deployed service uses the bearer token entered in the page. Render

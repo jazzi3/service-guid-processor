@@ -18,3 +18,9 @@ services:
         value: 1H6rbt2woyWUFBRVlqGBSVI1mIJ4EaBZawSIksgmXJKE
       - key: GOOGLE_SHEET_NAME
         value: Failed Orders
+      - key: MSAL_CLIENT_ID
+        sync: false
+      - key: MSAL_TENANT_ID
+        sync: false
+      - key: MSAL_API_SCOPE
+        sync: false
