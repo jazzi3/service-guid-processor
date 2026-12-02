@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Service GUID Processor</title>
-<script src="https://alcdn.msauth.net/browser/2.39.0/js/msal-browser.min.js"></script>
 <style>
   :root {
     --bg:#eef1f7; --surface:#fff; --soft:#f5f7fb; --line:#e6eaf2; --text:#0f172a; --muted:#64748b;
@@ -580,26 +579,21 @@
     button.disabled = true;
     button.textContent = "Generating...";
     try {
-      const authConfigUrl = apiUrl("/api/auth-config");
-      const response = await fetch(authConfigUrl, { cache: "no-store" });
-      const config = await response.json();
-      if (!response.ok) throw new Error(config.detail || "Microsoft sign-in is not configured.");
-      if (!window.msal || !config.client_id || !config.tenant_id || !config.scope) {
-        throw new Error("Microsoft sign-in configuration or the MSAL library is unavailable.");
+      const tokenUrl = isLocalPage
+        ? `${location.origin}/api/azure-token`
+        : `${LOCAL_API_BASE}/api/azure-token`;
+      const response = await fetch(tokenUrl, { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Could not generate Azure Token.");
+      if (typeof data.access_token !== "string" || !data.access_token) {
+        throw new Error("The Azure token response did not contain an access token.");
       }
-      const msalApp = new window.msal.PublicClientApplication({
-        auth: {
-          clientId: config.client_id,
-          authority: `https://login.microsoftonline.com/${encodeURIComponent(config.tenant_id)}`,
-          redirectUri: new URL(authConfigUrl).origin,
-        },
-      });
-      const result = await msalApp.loginPopup({ scopes: [config.scope] });
-      if (!result.accessToken) throw new Error("Microsoft sign-in did not return an access token for the configured API scope.");
-      $("azure-token").value = result.accessToken;
+      $("azure-token").value = data.access_token;
       $("copy-azure-token").disabled = false;
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not generate Azure Token.";
+      const message = error instanceof TypeError
+        ? "Could not reach the Azure CLI on this PC. Start the local app at http://127.0.0.1:8000, then try again."
+        : error instanceof Error ? error.message : "Could not generate Azure Token.";
       showError(message);
     } finally {
       button.disabled = false;
