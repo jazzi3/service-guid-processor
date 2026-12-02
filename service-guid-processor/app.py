@@ -40,6 +40,9 @@ GOOGLE_SHEET_ID = os.getenv(
 ).strip()
 GOOGLE_SHEET_NAME = os.getenv("GOOGLE_SHEET_NAME", "Failed Orders").strip()
 LOCAL_DATA_CSV_PATH = os.getenv("LOCAL_DATA_CSV_PATH", "").strip()
+MSAL_CLIENT_ID = os.getenv("MSAL_CLIENT_ID", "").strip()
+MSAL_TENANT_ID = os.getenv("MSAL_TENANT_ID", "").strip()
+MSAL_API_SCOPE = os.getenv("MSAL_API_SCOPE", "").strip()
 REQUEST_TIMEOUT = (10, 30)   # (connect_timeout, read_timeout)
 DELAY_SECONDS = 2
 GOOGLE_SHEETS_API_URL = "https://sheets.googleapis.com/v4"
@@ -1084,6 +1087,29 @@ async def index() -> FileResponse:
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/auth-config")
+def get_auth_config() -> dict[str, str]:
+    missing = [
+        name
+        for name, value in (
+            ("MSAL_CLIENT_ID", MSAL_CLIENT_ID),
+            ("MSAL_TENANT_ID", MSAL_TENANT_ID),
+            ("MSAL_API_SCOPE", MSAL_API_SCOPE),
+        )
+        if not value
+    ]
+    if missing:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Microsoft sign-in is not configured. Set {', '.join(missing)}.",
+        )
+    return {
+        "client_id": MSAL_CLIENT_ID,
+        "tenant_id": MSAL_TENANT_ID,
+        "scope": MSAL_API_SCOPE,
+    }
 
 
 @app.post("/api/azure-token")

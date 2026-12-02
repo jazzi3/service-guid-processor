@@ -14,7 +14,7 @@ It supports:
 - Automatic Google Sheets save after processing: new serviceGUIDs are appended, while existing GUID rows keep their metadata and have Status/Response refreshed
 - Failure dashboard with inclusive Date From/Date To filters and a dynamic pivot table of trimmed failure reasons, daily totals, and grand totals
 - Report view with date-filtered Google Sheets rows and an Excel workbook download
-- Azure access-token generation through the locally signed-in Azure CLI
+- Azure access-token generation through the locally signed-in Azure CLI in Local processing and Microsoft sign-in in Online processing
 
 ## Run on localhost (Windows)
 
@@ -71,11 +71,15 @@ Select **Local processing** to send API requests to the local app at
 The local app must be running for local processing. The mode control also
 routes dashboard, report, job, and progress requests.
 
-**Generate Azure Token** uses the Azure CLI account signed in on this PC. Install
-Azure CLI and run `az login` in Command Prompt if needed. The local app must be
-running at `http://127.0.0.1:8000`; the button calls its loopback-only
-`/api/azure-token` endpoint even when the page is hosted on Render. The generated
-token appears in the Azure Token field.
+In **Local processing**, **Generate** uses the Azure CLI account signed in on
+this PC. Install Azure CLI and run `az login` in Command Prompt if needed. The
+local app must be running at `http://127.0.0.1:8000`; the button calls its
+loopback-only `/api/azure-token` endpoint even when the page is hosted on Render.
+
+In **Online processing**, **Generate** opens Microsoft sign-in through MSAL.
+Configure `MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, and `MSAL_API_SCOPE` in Render and
+register the hosted app URL as an SPA redirect URI. If these settings are
+missing, token generation reports which variables must be configured.
 
 To start the local helper automatically at Windows sign-in, run
 `.\install-azure-token-helper.ps1` once from PowerShell in this project folder.
@@ -102,7 +106,8 @@ service restarts; download results before ending a long session.
 2. In Render, choose **New > Blueprint** and select the GitHub repository.
 3. Confirm the service created from `render.yaml`.
 4. In the service's environment settings, set `API_URL`. Set
-	`API_USERNAME` and `API_PASSWORD` if the upstream API needs them.
+	`API_USERNAME` and `API_PASSWORD` if the upstream API needs them. Configure
+	`MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, and `MSAL_API_SCOPE` for online Microsoft sign-in.
 5. Deploy and open the generated `https://...onrender.com` URL.
 
 The deployed service uses the bearer token entered in the page. Render
