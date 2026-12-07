@@ -172,9 +172,10 @@ CSV when configured) and refreshes after a processing batch is saved.
 
 ### Report
 
-Select **Report** to see configured data-source rows for a date range. The
-table fits the available width with long headers and values wrapping as
-needed; the `Response` column is omitted from the on-screen table.
-Both filters default to the current local date, and changing either filter
-reloads the report with a loading indicator. **Download Excel** exports the
-selected range as an `.xlsx` workbook.
+Select **Report** to see configured data-source rows for a date range. Search
+the `document_number` column using a case-insensitive partial match. The table
+fits the available width with long headers and values wrapping as needed; the
+`Response` column is omitted from the on-screen table. Date filters default to
+the current local date, and changing a filter reloads the report with a loading
+indicator. **Download Excel** exports the selected date range and
+`document_number` search as an `.xlsx` workbook.

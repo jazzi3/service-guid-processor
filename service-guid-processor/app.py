@@ -387,6 +387,7 @@ def _build_sheet_report(
     values: list[list[Any]],
     date_from: date,
     date_to: date,
+    document_number: str = "",
 ) -> tuple[list[str], list[list[Any]]]:
     header_row, headers, headers_created = _find_sheet_header(
         values,
@@ -396,6 +397,8 @@ def _build_sheet_report(
         return list(WORKBOOK_COLUMNS), []
 
     date_column = headers[_normalise_header("Date")]
+    document_number_column = headers.get(_normalise_header("document_number"), -1)
+    document_number_query = document_number.strip().casefold()
     reason_column = headers.get(
         _normalise_header("Reason"),
         headers.get(_normalise_header("Reson"), -1),
@@ -428,6 +431,15 @@ def _build_sheet_report(
         current_date = _parse_sheet_date(raw_date, row_index + 1)
         if current_date < date_from or current_date > date_to:
             continue
+        if document_number_query:
+            raw_document_number = (
+                row[document_number_column]
+                if 0 <= document_number_column < len(row)
+                else ""
+            )
+            row_document_number = str(raw_document_number or "").strip().casefold()
+            if document_number_query not in row_document_number:
+                continue
         report_row = [
             row[index] if index < len(row) else ""
             for index in range(column_count)
@@ -447,6 +459,7 @@ def _build_sheet_report(
 def _load_filtered_report(
     date_from: date | None,
     date_to: date | None,
+    document_number: str = "",
 ) -> tuple[date, date, list[str], list[list[Any]]]:
     current_date = date.today()
     start_date = date_from or current_date
@@ -458,7 +471,12 @@ def _load_filtered_report(
         )
     try:
         values = _read_google_sheet_values("read report data")
-        headers, rows = _build_sheet_report(values, start_date, end_date)
+        headers, rows = _build_sheet_report(
+            values,
+            start_date,
+            end_date,
+            document_number,
+        )
     except WorkbookExportError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return start_date, end_date, headers, rows
@@ -1194,8 +1212,13 @@ def failure_dashboard(
 def sheet_report(
     date_from: date | None = None,
     date_to: date | None = None,
+    document_number: str = "",
 ) -> dict[str, Any]:
-    start_date, end_date, headers, rows = _load_filtered_report(date_from, date_to)
+    start_date, end_date, headers, rows = _load_filtered_report(
+        date_from,
+        date_to,
+        document_number,
+    )
     return {
         "headers": headers,
         "rows": rows,
@@ -1209,8 +1232,13 @@ def sheet_report(
 def export_sheet_report(
     date_from: date | None = None,
     date_to: date | None = None,
+    document_number: str = "",
 ) -> Response:
-    start_date, end_date, headers, rows = _load_filtered_report(date_from, date_to)
+    start_date, end_date, headers, rows = _load_filtered_report(
+        date_from,
+        date_to,
+        document_number,
+    )
     workbook = Workbook()
     worksheet = workbook.active
     worksheet.title = "Report"

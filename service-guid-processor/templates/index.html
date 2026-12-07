@@ -240,6 +240,7 @@
       <div class="dashboard-filters">
         <label for="report-date-from">Date From<input type="date" id="report-date-from"></label>
         <label for="report-date-to">Date To<input type="date" id="report-date-to"></label>
+        <label for="report-document-number">document_number<input type="search" id="report-document-number" placeholder="Search document number"></label>
         <span id="report-count" class="muted small"></span>
       </div>
       <p id="report-message" role="status" aria-live="polite"></p>
@@ -367,7 +368,7 @@
       body.appendChild(row);
     });
     if (!data.rows.length) {
-      const row = document.createElement("tr"), cell = appendPivotCell(row, "No records for the selected date range.");
+      const row = document.createElement("tr"), cell = appendPivotCell(row, "No records for the selected filters.");
       cell.colSpan = Math.max(columns.length, 1); cell.className = "empty-report"; body.appendChild(row);
     }
     $("report-count").textContent = `${data.record_count} record(s)`;
@@ -376,6 +377,7 @@
     const params = new URLSearchParams();
     if ($("report-date-from").value) params.set("date_from", $("report-date-from").value);
     if ($("report-date-to").value) params.set("date_to", $("report-date-to").value);
+    if ($("report-document-number").value.trim()) params.set("document_number", $("report-document-number").value.trim());
     return params.toString();
   }
   async function loadReport() {
@@ -442,6 +444,11 @@
   $("report-download").onclick = () => downloadReport();
   ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { dashboardLoaded = false; loadDashboard(); }));
   ["report-date-from", "report-date-to"].forEach(id => $(id).addEventListener("change", () => { reportLoaded = false; loadReport(); }));
+  let reportSearchTimer;
+  $("report-document-number").addEventListener("input", () => {
+    clearTimeout(reportSearchTimer);
+    reportSearchTimer = setTimeout(() => { reportLoaded = false; loadReport(); }, 300);
+  });
   function gridValues() { return [...document.querySelectorAll('#guid-rows input[data-field="serviceguid"]')].map(i => i.value.trim()).filter(Boolean); }
   function updateCount() {
     const n = new Set(gridValues()).size;
