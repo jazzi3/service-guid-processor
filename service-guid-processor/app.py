@@ -534,6 +534,8 @@ def _append_results_to_csv(
             row += [""] * (column_count - len(row))
 
         guid_column = headers[_normalise_header("serviceguid")]
+        failure_reason_column = headers[_normalise_header("failure_reason")]
+        reason_column = headers[reason_key]
         existing_rows: dict[str, int] = {}
         for row_index in range(header_row + 1, len(rows)):
             guid = rows[row_index][guid_column].strip()
@@ -551,6 +553,8 @@ def _append_results_to_csv(
             seen_guids.add(normalized_guid)
             existing_row = existing_rows.get(normalized_guid)
             if existing_row is not None:
+                failure_reason = rows[existing_row][failure_reason_column]
+                rows[existing_row][reason_column] = _extract_failure_message(failure_reason)
                 rows[existing_row][headers[_normalise_header("Status")]] = (
                     "Successfully" if result.get("Status") == "Success" else "Failed"
                 )
@@ -732,6 +736,7 @@ def append_results_to_google_sheet(
                     )
 
         guid_column = headers[_normalise_header("serviceguid")]
+        failure_reason_column = headers[_normalise_header("failure_reason")]
         existing_rows: dict[str, int] = {}
         for row_index in range(header_row + 1, len(values)):
             row = values[row_index]
@@ -758,9 +763,16 @@ def append_results_to_google_sheet(
 
         for target_row, result in existing_updates:
             status_value = "Successfully" if result.get("Status") == "Success" else "Failed"
+            source_row = values[target_row]
+            failure_reason = (
+                source_row[failure_reason_column]
+                if failure_reason_column < len(source_row)
+                else ""
+            )
             for header, value in (
                 ("Status", status_value),
                 ("Response", result.get("Response", "")),
+                ("Reason", _extract_failure_message(failure_reason)),
             ):
                 requests_to_apply.append(
                     {
@@ -887,6 +899,26 @@ def clean_response(response: str) -> str:
     return str(data)[:500]
 
 
+def _clean_failure_reason(text: str) -> str:
+    text = text.strip()
+    duplicate_match = re.match(
+        r"(Duplicate product and batch found)\s*:",
+        text,
+        re.IGNORECASE,
+    )
+    if duplicate_match:
+        return duplicate_match.group(1)
+
+    exception_match = re.search(
+        r"PrematureCloseException:\s*(.+)$",
+        text,
+        re.IGNORECASE,
+    )
+    if exception_match:
+        return exception_match.group(1).strip().rstrip("\"': ").strip()
+    return text
+
+
 def _extract_failure_message(value: Any) -> str:
     text = "" if value is None else str(value)
     try:
@@ -906,10 +938,10 @@ def _extract_failure_message(value: Any) -> str:
         for key in ("message", "error"):
             message = data.get(key)
             if message not in (None, ""):
-                return str(message)
+                return _clean_failure_reason(str(message))
     if isinstance(data, str):
-        return data
-    return text
+        return _clean_failure_reason(data)
+    return _clean_failure_reason(text)
 
 
 def parse_guids(text: str) -> list[str]:

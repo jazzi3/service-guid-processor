@@ -145,6 +145,10 @@ existing-row updates are sent together in a single Sheets batch update. The job
 status reports export errors so failed saves are visible.
 For new rows, `failure_reason` is kept as supplied and `Reason` is populated
 from its JSON `message` field when present (or from the original text otherwise).
+`Reason` trims `PrematureCloseException` details to the connection-close message
+and reduces `Duplicate product and batch found` errors to that phrase. When an
+existing GUID is refreshed, only its derived `Reason`, `Status`, and `Response`
+are updated; the original `failure_reason` and other metadata are preserved.
 
 For local CSV testing, set `LOCAL_DATA_CSV_PATH` in the ignored `.env.local`
 file. The local CSV is used for dashboard/report reads and processing-result
