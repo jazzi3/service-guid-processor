@@ -64,6 +64,10 @@ WORKBOOK_COLUMNS = (
     "Status",
     "Response",
 )
+SUPPORTED_PROCESSING_CODES = {
+    ("U002", "D600", "D600"),
+    ("U001", "D601", "D601"),
+}
 _workbook_write_lock = threading.Lock()
 
 # Retry up to 3 times on connection-level failures (RemoteDisconnected, reset, etc.).
@@ -1306,7 +1310,10 @@ async def start_job(
     group_code: str = Form("D600"),
     source_code: str = Form("D600"),
 ) -> dict[str, Any]:
-    if organization_code.strip() != "U002":
+    codes = (organization_code.strip(), group_code.strip(), source_code.strip())
+    if not all(codes):
+        raise HTTPException(status_code=400, detail="Organization, group, and source codes are required.")
+    if codes not in SUPPORTED_PROCESSING_CODES:
         raise HTTPException(status_code=400, detail="Error While Parsing the data")
     token = bearer_token.strip()
     if not token:
@@ -1315,9 +1322,6 @@ async def start_job(
     if not values:
         raise HTTPException(status_code=400, detail="Enter at least one serviceGUID.")
     record_metadata = parse_record_metadata(records, values)
-    codes = [organization_code.strip(), group_code.strip(), source_code.strip()]
-    if not all(codes):
-        raise HTTPException(status_code=400, detail="Organization, group, and source codes are required.")
     job_id = create_job(
         token,
         values,

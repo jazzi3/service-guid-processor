@@ -37,7 +37,12 @@ details.card>summary::after{content:"";margin-left:auto;width:8px;height:8px;bor
 details.card[open]>summary::after{transform:rotate(-135deg)}
 #start-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;padding:4px 18px 18px;border-top:1px solid var(--line);padding-top:16px}
 .g-auth{display:grid;gap:12px;min-width:0}
-.codes{display:grid;grid-template-columns:repeat(3,104px);gap:10px;align-content:start}
+.codes{display:grid;gap:8px;align-content:start;min-width:230px}
+.region-title{font-size:12.5px;font-weight:600;color:var(--muted)}
+.region-options{display:grid;grid-template-columns:repeat(2,minmax(80px,1fr));gap:5px;padding:4px;background:var(--soft);border:1px solid var(--line);border-radius:11px}
+.region-option{padding:7px 12px;border-color:transparent;background:transparent;color:var(--muted)}
+.region-option.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.region-codes{margin:0;color:var(--muted);font-size:12px;white-space:nowrap}
 label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 5px}
 .token-wrap,.azure-token-wrap{display:flex;gap:8px;align-items:center}.token-wrap input,.azure-token-wrap input{flex:1;min-width:0}
 .token-expired{color:var(--bad);font-weight:700;margin-left:6px}
@@ -108,7 +113,7 @@ tr[data-ok="1"] td:first-child{box-shadow:inset 3px 0 var(--ok)}tr[data-ok="0"] 
 @keyframes spin{to{transform:rotate(360deg)}}
 .toast{position:fixed;right:22px;bottom:22px;z-index:30;background:#10201f;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 10px 30px #0006;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none;max-width:360px}
 .toast.show{opacity:1;transform:none}.toast.success{background:#12803f}.toast.warning{background:#b45309}.toast.error{background:#c42b2b}
-@media(max-width:900px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px}.brand{padding:0}.view-tabs{flex-direction:row}.side-foot{margin:0 0 0 auto;flex-direction:row}#pin{display:none}.side{width:auto!important;box-shadow:none!important}.side .lbl{max-width:none!important;margin-left:0!important;opacity:1!important}.nav-ind{width:var(--w)!important;transform:translate(var(--x),var(--y))!important}.app{transition:none!important}main{padding:18px 14px 32px}#start-form{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.search{width:100%}.codes{grid-template-columns:repeat(3,1fr)}.dashboard-heading,.page-head{flex-direction:column;align-items:flex-start}}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px}.brand{padding:0}.view-tabs{flex-direction:row}.side-foot{margin:0 0 0 auto;flex-direction:row}#pin{display:none}.side{width:auto!important;box-shadow:none!important}.side .lbl{max-width:none!important;margin-left:0!important;opacity:1!important}.nav-ind{width:var(--w)!important;transform:translate(var(--x),var(--y))!important}.app{transition:none!important}main{padding:18px 14px 32px}#start-form{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.search{width:100%}.dashboard-heading,.page-head{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ---- auto sidebar: slim rail that opens on hover/focus, or stays open when pinned ---- */
@@ -134,6 +139,25 @@ body{--rw:72px}body.pinned{--rw:236px}
 @keyframes vt-out{to{opacity:0;transform:translateX(calc(var(--dir,1)*-36px)) scale(.985);filter:blur(6px)}}
 @keyframes vt-in{from{opacity:0;transform:translateX(calc(var(--dir,1)*36px)) scale(.985);filter:blur(6px)}}
 .view-enter{animation:vt-in .5s cubic-bezier(.2,.8,.2,1) both}
+
+/* ---- credentials drawer ---- */
+.kwrap{position:relative;display:inline-flex;flex:none}
+.dot{position:absolute;top:-4px;right:-5px;width:10px;height:10px;border-radius:50%;border:2px solid var(--rail);background:var(--muted);transition:background .3s}
+[data-level=ok].dot,.life[data-level=ok] i{background:var(--ok)}[data-level=warn].dot,.life[data-level=warn] i{background:var(--accent)}[data-level=bad].dot,.life[data-level=bad] i{background:var(--bad)}
+.dot[data-level=bad]{animation:pulse 1.6s ease-out infinite}@keyframes pulse{0%{box-shadow:0 0 0 0 #c42b2b80}100%{box-shadow:0 0 0 8px #c42b2b00}}
+#cred-btn[aria-expanded=true]{color:#5eead4;background:#2dd4bf1f}
+.scrim{position:fixed;inset:0;z-index:55;background:#0a14168c;opacity:0;pointer-events:none;transition:opacity .35s}.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(420px,100vw);display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line);box-shadow:-24px 0 60px #0005;transform:translateX(104%);visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
+.drawer.open{transform:none;visibility:visible;transition-delay:0s}
+.drawer header{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.drawer-body{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:18px}
+.drawer .open-stagger,.drawer.open .life,.drawer.open #start-form{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.drawer.open #life-azure{animation-delay:.06s}.drawer.open #start-form{animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.lives{display:grid;gap:12px}.life{padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.life-top{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:8px}.life-top b{color:var(--text)}
+.lifebar{height:5px;border-radius:9px;background:var(--line);overflow:hidden}.lifebar i{display:block;height:100%;width:0;border-radius:9px;transition:width .6s cubic-bezier(.2,.8,.2,1),background .3s}
+.drawer #start-form{grid-template-columns:1fr;padding:0;border:0;gap:16px}.drawer .codes{min-width:0}.drawer .region-codes{white-space:normal}
+.toast{z-index:70}
 </style>
 </head>
 <body>
@@ -146,7 +170,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     <button type="button" id="report-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></svg><span class="lbl">Report</span></button>
   </nav>
   <div class="side-foot">
-    <button type="button" id="mode-badge" aria-pressed="false" title="Switch between online and local processing"><svg id="mode-icon-online" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10a6 6 0 0 0-11.7-1.5A4.5 4.5 0 0 0 7 17.5h10.5A3.75 3.75 0 0 0 18 10z"/></svg><svg id="mode-icon-local" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl" id="mode-label">Online processing</span></button>
+    <button type="button" id="cred-btn" aria-haspopup="dialog" aria-expanded="false" title="Credentials"><span class="kwrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65M18 5l3 3M15 8l2 2"/></svg><i class="dot" data-level="bad"></i></span><span class="lbl">Credentials</span></button><button type="button" id="mode-badge" aria-pressed="false" title="Switch between online and local processing"><svg id="mode-icon-online" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10a6 6 0 0 0-11.7-1.5A4.5 4.5 0 0 0 7 17.5h10.5A3.75 3.75 0 0 0 18 10z"/></svg><svg id="mode-icon-local" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl" id="mode-label">Online processing</span></button>
     <button type="button" id="theme-toggle" title="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="lbl">Theme</span></button>
     <button type="button" id="pin" aria-pressed="false" title="Keep the sidebar open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z"/></svg><span class="lbl">Pin sidebar</span></button>
   </div>
@@ -155,43 +179,6 @@ body{--rw:72px}body.pinned{--rw:236px}
 <main>
   <div class="page-head"><div><h1 id="page-title">Processor</h1><p id="page-sub">Paste rows, validate them, and send each service GUID for processing.</p></div></div>
 
-  <details class="card" id="connection" open>
-    <summary>Connection and credentials <span class="pill" id="token-pill">Not saved</span></summary>
-    <form id="start-form" autocomplete="off">
-      <div class="g-auth">
-        <div>
-          <label for="token">Bearer token</label>
-          <div class="token-wrap">
-            <input id="token" type="password" required placeholder="Paste your token">
-            <button type="button" id="toggle-token" class="icon" aria-label="Show Bearer token" aria-pressed="false" title="Show Bearer token">
-              <svg id="show-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              <svg id="hide-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
-            </button>
-            <button type="button" id="save-token">Save</button>
-          </div>
-        </div>
-        <div>
-          <label for="azure-token">Azure token</label>
-          <div class="azure-token-wrap">
-            <input id="azure-token" type="password" autocomplete="off" placeholder="Generate Azure token">
-            <button type="button" id="toggle-azure-token" class="icon" aria-label="Show Azure token" aria-pressed="false" title="Show Azure token">
-              <svg id="show-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              <svg id="hide-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
-            </button>
-            <button type="button" id="copy-azure-token" class="icon" aria-label="Copy Azure token" title="Copy Azure token" disabled>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
-            </button>
-            <button type="button" id="generate-azure-token">Generate</button>
-          </div>
-        </div>
-      </div>
-      <div class="codes">
-        <div><label for="organization-code" title="Organization code">Organization</label><input id="organization-code" type="text" value="U002" required></div>
-        <div><label for="group-code" title="Group code">Group</label><input id="group-code" type="text" value="D600" required></div>
-        <div><label for="source-code" title="Source code">Source</label><input id="source-code" type="text" value="D600" required></div>
-      </div>
-    </form>
-  </details>
 
   <section class="card panel">
     <div id="processor-view">
@@ -252,11 +239,61 @@ body{--rw:72px}body.pinned{--rw:236px}
   </section>
 </main>
 </div>
+<div id="cred-scrim" class="scrim"></div>
+<aside id="cred-drawer" class="drawer" role="dialog" aria-modal="false" aria-labelledby="cred-title">
+  <header><h2 id="cred-title">Credentials</h2><span class="pill" id="token-pill">Not saved</span><button type="button" id="cred-close" class="icon" aria-label="Close credentials" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+  <div class="drawer-body">
+    <div class="lives"><div class="life" id="life-bearer" data-level="bad"><div class="life-top"><span>Bearer token</span><b>Not set</b></div><div class="lifebar"><i></i></div></div><div class="life" id="life-azure" data-level="bad"><div class="life-top"><span>Azure token</span><b>Not set</b></div><div class="lifebar"><i></i></div></div></div>
+    <form id="start-form" autocomplete="off">
+      <div class="g-auth">
+        <div>
+          <label for="token">Bearer token</label>
+          <div class="token-wrap">
+            <input id="token" type="password" required placeholder="Paste your token">
+            <button type="button" id="toggle-token" class="icon" aria-label="Show Bearer token" aria-pressed="false" title="Show Bearer token">
+              <svg id="show-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg id="hide-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
+            </button>
+            <button type="button" id="save-token">Save</button>
+          </div>
+        </div>
+        <div>
+          <label for="azure-token">Azure token</label>
+          <div class="azure-token-wrap">
+            <input id="azure-token" type="password" autocomplete="off" placeholder="Generate Azure token">
+            <button type="button" id="toggle-azure-token" class="icon" aria-label="Show Azure token" aria-pressed="false" title="Show Azure token">
+              <svg id="show-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg id="hide-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
+            </button>
+            <button type="button" id="copy-azure-token" class="icon" aria-label="Copy Azure token" title="Copy Azure token" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+            </button>
+            <button type="button" id="generate-azure-token">Generate</button>
+          </div>
+        </div>
+      </div>
+      <div class="codes">
+        <span class="region-title">Processing region</span>
+        <div class="region-options" role="group" aria-label="Select processing region">
+          <button type="button" class="region-option active" data-region="BD" aria-pressed="true">BD</button>
+          <button type="button" class="region-option" data-region="PK" aria-pressed="false">PK</button>
+        </div>
+        <p id="region-codes" class="region-codes" aria-live="polite">Organization U002 · Group D600 · Source D600</p>
+      </div>
+    </form>
+    <p class="muted small" style="margin:0">Press Esc to close. This panel opens by itself when a token is missing or expires.</p>
+  </div>
+</aside>
 <div id="toast" class="toast"></div>
 
 <script>
   const $ = id => document.getElementById(id); let jobId = null, socket = null, demo = null, toastTimer, dashboardController = null, reportController = null, dashboardLoaded = false, reportLoaded = false, tablePasteLocked = false, statusFilter = "";
   const guidRowsByValue = new Map();
+  const PROCESSING_REGIONS = {
+    BD: { organization: "U002", group: "D600", source: "D600" },
+    PK: { organization: "U001", group: "D601", source: "D601" },
+  };
+  let selectedRegion = "BD";
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   const LOCAL_API_BASE = "http://127.0.0.1:8000";
   const isLocalPage = ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -268,6 +305,21 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("mode-label").textContent = `${localMode ? "Local" : "Online"} processing`; $("mode-icon-local").hidden = !localMode; $("mode-icon-online").hidden = localMode; $("mode-badge").title = localMode ? "Local processing (click for online)" : "Online processing (click for local)";
     $("mode-badge").setAttribute("aria-pressed", String(localMode));
   }
+  function setProcessingRegion(region) {
+    const codes = PROCESSING_REGIONS[region];
+    if (!codes) return;
+    selectedRegion = region;
+    document.querySelectorAll(".region-option").forEach(button => {
+      const selected = button.dataset.region === region;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    $("region-codes").textContent = `Organization ${codes.organization} · Group ${codes.group} · Source ${codes.source}`;
+  }
+  document.querySelectorAll(".region-option").forEach(button => {
+    button.addEventListener("click", () => setProcessingRegion(button.dataset.region));
+  });
+  setProcessingRegion(selectedRegion);
   $("mode-badge").onclick = () => {
     processingMode = processingMode === "local" ? "online" : "local";
     updateProcessingMode();
@@ -789,7 +841,8 @@ body{--rw:72px}body.pinned{--rw:236px}
 
   $("start-form").onsubmit = async e => {
     e.preventDefault(); showError("");
-    if ($("organization-code").value.trim() !== "U002") return showError("Error While Parsing the data");
+    const processingCodes = PROCESSING_REGIONS[selectedRegion];
+    if (!processingCodes) return showError("Error While Parsing the data");
     const token = $("token").value.trim(), direct = [...new Set(gridValues())].join("\n");
     const populatedRows = [...$("guid-rows").rows].map((row, index) => ({
       index: index + 1, date: row.querySelector('[data-field="Date"]').value.trim(), serviceguid: row.querySelector('[data-field="serviceguid"]').value.trim()
@@ -810,7 +863,7 @@ body{--rw:72px}body.pinned{--rw:236px}
       row.querySelector(`[data-field="${field}"]`).value.trim()
     ]))).filter(row => row.serviceguid);
     form.append("records", JSON.stringify(records));
-    form.append("organization_code", $("organization-code").value.trim()); form.append("group_code", $("group-code").value.trim()); form.append("source_code", $("source-code").value.trim());
+    form.append("organization_code", processingCodes.organization); form.append("group_code", processingCodes.group); form.append("source_code", processingCodes.source);
     $("start").disabled = true; $("clear-table").disabled = true; $("mode-badge").disabled = true; lockFirstCell(true);
     try {
       const response = await fetch(apiUrl("/api/jobs"), { method: "POST", body: form });
@@ -898,6 +951,41 @@ body{--rw:72px}body.pinned{--rw:236px}
   // After picking a view the sidebar tucks itself away again (unless pinned).
   VIEW_ORDER.forEach(name => $(`${name}-tab`).addEventListener("click", () => wantClose(1100)));
   $("mode-badge").addEventListener("click", () => showToast(`Switched to ${processingMode} processing.`));
+  // ---- Credentials drawer: sidebar key, live token timers, status dot, auto-open ----
+  const drawer = $("cred-drawer"), scrim = $("cred-scrim"), credBtn = $("cred-btn");
+  const setDrawer = on => {
+    drawer.classList.toggle("open", on); scrim.classList.toggle("open", on); credBtn.setAttribute("aria-expanded", String(on));
+    if (on) { refreshCreds(); setTimeout(() => drawer.querySelector("input")?.focus({ preventScroll: true }), 300); } else if (drawer.contains(document.activeElement)) credBtn.focus();
+  };
+  credBtn.addEventListener("click", () => { setDrawer(!drawer.classList.contains("open")); wantClose(1100); });
+  $("cred-close").onclick = scrim.onclick = () => setDrawer(false);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && drawer.classList.contains("open")) setDrawer(false); });
+  $("start-form").addEventListener("invalid", () => setDrawer(true), true);
+  const jwtTimes = t => { try { const p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return p.exp ? { exp: p.exp * 1000, iat: (p.iat || p.nbf || 0) * 1000 } : null; } catch { return null; } };
+  const human = ms => { const m = Math.floor(ms / 60000); return m < 1 ? "under 1 min" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+  function life(token, emptyText) {
+    if (!token) return { level: emptyText === "Not generated" ? "warn" : "bad", text: emptyText, pct: 0 };
+    const t = jwtTimes(token); if (!t) return { level: "ok", text: "Set (no expiry info)", pct: 100 };
+    const left = t.exp - Date.now(); if (left <= 0) return { level: "bad", text: "Expired", pct: 0 };
+    const span = t.iat && t.exp > t.iat ? t.exp - t.iat : 3600000;
+    return { level: left < 300000 ? "warn" : "ok", text: `Expires in ${human(left)}`, pct: Math.min(100, left / span * 100) };
+  }
+  let lastLevel = null;
+  function refreshCreds() {
+    const rows = { bearer: life($("token").value.trim(), "Not set"), azure: life($("azure-token").value.trim(), "Not generated") };
+    for (const [k, v] of Object.entries(rows)) { const el = $(`life-${k}`); el.dataset.level = v.level; el.querySelector("b").textContent = v.text; el.querySelector("i").style.width = v.pct + "%"; }
+    const level = rows.bearer.level === "bad" ? "bad" : rows.azure.level === "ok" && rows.bearer.level === "ok" ? "ok" : "warn";
+    credBtn.querySelector(".dot").dataset.level = level;
+    credBtn.querySelector(".lbl").textContent = `Credentials · ${selectedRegion}`;
+    credBtn.title = `Credentials: Bearer ${rows.bearer.text.toLowerCase()}, Azure ${rows.azure.text.toLowerCase()}`;
+    if (lastLevel && lastLevel !== "bad" && level === "bad") { setDrawer(true); showToast("Bearer token expired. Paste a new one."); }
+    lastLevel = level;
+  }
+  ["token", "azure-token"].forEach(id => $(id).addEventListener("input", refreshCreds));
+  ["save-token", "generate-azure-token"].forEach(id => $(id).addEventListener("click", () => { [400, 1500, 4000].forEach(ms => setTimeout(refreshCreds, ms)); }));
+  document.querySelectorAll(".region-option").forEach(b => b.addEventListener("click", refreshCreds));
+  setInterval(refreshCreds, 5000); refreshCreds();
+  if (!$("token").value.trim()) setTimeout(() => setDrawer(true), 500);   // first run: ask for the token straight away
 </script>
 </body>
 </html>

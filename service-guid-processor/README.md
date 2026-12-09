@@ -4,7 +4,7 @@ This local web interface runs the same API request flow as `NG failed orders.py`
 It supports:
 
 - Bearer token entry per processing session
-- Editable organization, group, and source codes (defaulting to U002, D600, and D600)
+- BD and PK processing-region presets (BD: U002/D600/D600; PK: U001/D601/D601)
 - Input table for Date, serviceguid, document_number, tenant_code, route_code, document_date, failure_reason, Status, and Response
 - Pasting tab-separated spreadsheet rows from the first Date cell; pasted values are read-only and Date plus serviceguid are required for every row
 - One batch per table: clear the table to paste another batch; clearing cancels active processing and removes the current results
