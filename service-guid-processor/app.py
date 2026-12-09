@@ -1274,6 +1274,8 @@ async def start_job(
     group_code: str = Form("D600"),
     source_code: str = Form("D600"),
 ) -> dict[str, Any]:
+    if organization_code.strip() != "U002":
+        raise HTTPException(status_code=400, detail="Error While Parsing the data")
     token = bearer_token.strip()
     if not token:
         raise HTTPException(status_code=400, detail="Bearer Token is required.")

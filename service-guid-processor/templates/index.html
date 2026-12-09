@@ -742,6 +742,7 @@
 
   $("start-form").onsubmit = async e => {
     e.preventDefault(); showError("");
+    if ($("organization-code").value.trim() !== "U002") return showError("Error While Parsing the data");
     const token = $("token").value.trim(), direct = [...new Set(gridValues())].join("\n");
     const populatedRows = [...$("guid-rows").rows].map((row, index) => ({
       index: index + 1, date: row.querySelector('[data-field="Date"]').value.trim(), serviceguid: row.querySelector('[data-field="serviceguid"]').value.trim()
