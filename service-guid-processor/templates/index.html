@@ -85,6 +85,13 @@
   .dashboard-filters input { display:block; margin-top:5px; }
   #dashboard-message { min-height:22px; margin:0 0 8px; color:var(--muted); }
   #dashboard-message.error-text { color:var(--bad); }
+  #reason-chart { margin:0 0 14px; }
+  #reason-chart h3 { margin:0 0 8px; font-size:14px; }
+  .rbar { display:grid; grid-template-columns:minmax(110px,30%) 1fr 46px; gap:10px; align-items:center; margin:6px 0; font-size:12.5px; }
+  .rbar span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); }
+  .rbar i { display:block; justify-self:start; height:14px; border-radius:7px; background:linear-gradient(90deg,var(--primary),var(--accent,#22d3ee)); box-shadow:0 0 14px var(--primary-soft),0 4px 0 #0004; transform-origin:left; animation:grow .7s cubic-bezier(.2,.8,.2,1); }
+  .rbar b { text-align:right; }
+  @keyframes grow { from { transform:scaleX(0); } }
   .pivot-grid { border:1px solid var(--line); border-radius:14px; overflow:auto; max-height:calc(100vh - 360px); min-height:180px; }
   .pivot-grid table { width:100%; min-width:0; table-layout:auto; }
   .pivot-grid th, .pivot-grid td { text-align:right; white-space:normal; overflow-wrap:anywhere; }
@@ -223,6 +230,10 @@
         <span id="dashboard-count" class="muted small"></span>
       </div>
       <p id="dashboard-message" role="status" aria-live="polite"></p>
+      <section id="reason-chart" hidden aria-labelledby="reason-chart-title">
+        <h3 id="reason-chart-title">Top failure reasons</h3>
+        <div id="reason-chart-bars" role="list"></div>
+      </section>
       <div class="pivot-grid">
         <table id="pivot-table">
           <thead></thead><tbody></tbody><tfoot></tfoot>
@@ -294,6 +305,32 @@
   function appendPivotCell(row, value, tag = "td") {
     const cell = document.createElement(tag); cell.textContent = String(value); row.appendChild(cell); return cell;
   }
+  function renderReasonChart(data) {
+    const chart = $("reason-chart"), bars = $("reason-chart-bars");
+    const top = Object.entries(data.grand_totals || {})
+      .filter(([, count]) => Number.isFinite(count) && count > 0)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 8);
+    bars.replaceChildren();
+    chart.hidden = top.length === 0;
+    if (!top.length) return;
+    const max = top[0][1];
+    top.forEach(([reason, count]) => {
+      const bar = document.createElement("div");
+      bar.className = "rbar";
+      bar.title = reason;
+      bar.setAttribute("role", "listitem");
+      const label = document.createElement("span");
+      label.textContent = reason;
+      const fill = document.createElement("i");
+      fill.setAttribute("aria-hidden", "true");
+      fill.style.width = `${Math.max(count / max * 100, 2)}%`;
+      const total = document.createElement("b");
+      total.textContent = String(count);
+      bar.append(label, fill, total);
+      bars.appendChild(bar);
+    });
+  }
   function setTableStatus(tableId, text, { loading = false, error = false } = {}) {
     const table = $(tableId), body = table.tBodies[0], row = document.createElement("tr");
     const cell = appendPivotCell(row, text);
@@ -322,11 +359,14 @@
     data.reasons.forEach(reason => appendPivotCell(totals, data.grand_totals[reason] || 0));
     appendPivotCell(totals, data.overall_total); foot.appendChild(totals);
     $("dashboard-count").textContent = `${data.record_count} records · ${data.rows.length} date(s)`;
+    renderReasonChart(data);
   }
   async function loadDashboard() {
     const from = $("date-from").value, to = $("date-to").value;
     if (dashboardController) dashboardController.abort();
     dashboardController = null;
+    $("reason-chart").hidden = true;
+    $("reason-chart-bars").replaceChildren();
     if (from && to && from > to) {
       $("dashboard-message").textContent = "Date From must be on or before Date To.";
       $("dashboard-message").classList.add("error-text"); $("dashboard-refresh").disabled = false; return;
