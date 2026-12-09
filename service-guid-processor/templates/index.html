@@ -4,262 +4,253 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Service GUID Processor</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("sgp-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch{document.documentElement.dataset.theme="light"}</script>
 <script src="https://alcdn.msauth.net/browser/2.39.0/js/msal-browser.min.js"></script>
 <style>
-  :root {
-    --bg:#eef1f7; --surface:#fff; --soft:#f5f7fb; --line:#e6eaf2; --text:#0f172a; --muted:#64748b;
-    --primary:#4361ee; --primary-h:#3651d4; --primary-soft:#e9edff; --ok:#0f9d63; --ok-soft:#e0f6ec; --bad:#dc2626; --bad-soft:#fdeaea;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) { :root {
-    --bg:#090d1a; --surface:#121a2e; --soft:#18223a; --line:#25304b; --text:#e8ecf6; --muted:#93a0bd;
-    --primary:#7b93ff; --primary-h:#677fee; --primary-soft:#222c58; --ok:#34d399; --ok-soft:#10382c; --bad:#f87171; --bad-soft:#401f1f; color-scheme: dark; } }
-  * { box-sizing:border-box; } [hidden] { display:none !important; }
-  body { margin:0; background:var(--bg); color:var(--text); font-size:14px; line-height:1.5; }
-  .wrap { padding:0 28px; } .muted { color:var(--muted); } .small { font-size:12px; }
-  h1 { margin:0; font-size:20px; font-weight:700; letter-spacing:-.02em; } h2 { margin:0; font-size:17px; font-weight:700; letter-spacing:-.01em; }
+:root{--bg:#f2f5f4;--surface:#fff;--soft:#eaf0ee;--line:#d9e2df;--text:#10201f;--muted:#5b6e6b;--primary:#0f766e;--primary-h:#0b5d57;--primary-soft:#d8f0ec;--accent:#e08a14;--ok:#12803f;--ok-soft:#dcf3e4;--bad:#c42b2b;--bad-soft:#fbe4e2;--rail:#0c1a1c;--rail-t:#a9c0bc;--shadow:0 1px 2px #10201f14,0 10px 30px #10201f10;color-scheme:light;font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif}
+:root[data-theme=dark]{--bg:#0a1314;--surface:#101e20;--soft:#162729;--line:#233638;--text:#e5f0ee;--muted:#8da7a3;--primary:#2dd4bf;--primary-h:#5eead4;--primary-soft:#12403d;--accent:#f5a524;--ok:#4ade80;--ok-soft:#10361f;--bad:#f87171;--bad-soft:#3d1c1c;--rail:#071011;--shadow:0 1px 2px #0006,0 10px 30px #0004;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;letter-spacing:-.015em}h1{font-size:24px;font-weight:700}h2{font-size:16px;font-weight:650}
+.muted{color:var(--muted)}.small{font-size:12px}
+.app{display:grid;grid-template-columns:var(--rw) minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:18px 12px;background:var(--rail);color:var(--rail-t);overflow:hidden}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 6px 16px;color:#fff}
+.logo{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#06201d;background:linear-gradient(135deg,#2dd4bf,#f5a524)}
+.brand b{display:block;font-size:14px;line-height:1.2}.brand span{font-size:11.5px;color:var(--rail-t)}
+.view-tabs{position:relative;display:flex;flex-direction:column;gap:4px}
+.view-tabs button{position:relative;z-index:1;display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;color:var(--rail-t);padding:10px 12px;border-radius:10px}
+.view-tabs button:hover{background:#ffffff12;color:#fff}
+.view-tabs button.active{color:#5eead4}
+.view-tabs svg,.side-foot svg{flex:none;width:18px;height:18px}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.side-foot button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:var(--rail-t);padding:10px 12px;border-radius:10px;text-align:left}
+.side-foot button:hover:not(:disabled){background:#ffffff1c;color:#fff}
+main{padding:26px 30px 40px;min-width:0}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px}
+.page-head p{margin:2px 0 0;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+details.card{margin-bottom:16px}
+details.card>summary{display:flex;align-items:center;gap:10px;padding:13px 18px;cursor:pointer;font-weight:650;list-style:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+details.card[open]>summary::after{transform:rotate(-135deg)}
+#start-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;padding:4px 18px 18px;border-top:1px solid var(--line);padding-top:16px}
+.g-auth{display:grid;gap:12px;min-width:0}
+.codes{display:grid;grid-template-columns:repeat(3,104px);gap:10px;align-content:start}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 5px}
+.token-wrap,.azure-token-wrap{display:flex;gap:8px;align-items:center}.token-wrap input,.azure-token-wrap input{flex:1;min-width:0}
+.token-expired{color:var(--bad);font-weight:700;margin-left:6px}
+#token.auth-expired{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:inherit;font:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:8px 14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+button:hover:not(:disabled){background:var(--soft)}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+button.icon{width:36px;height:36px;padding:0;display:inline-grid;place-items:center}button.icon svg{width:18px;height:18px}
+button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+:root[data-theme=dark] button.primary{color:#04201d}
+button.primary:hover:not(:disabled){background:var(--primary-h);color:#fff}
+:root[data-theme=dark] button.primary:hover:not(:disabled){color:#04201d}
+button.danger{color:var(--bad)}button.danger:hover:not(:disabled){background:var(--bad-soft)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:12px;font-weight:650;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok,[data-state=completed]{background:var(--ok-soft);color:var(--ok)}.pill.bad,[data-state=cancelled]{background:var(--bad-soft);color:var(--bad)}
+[data-state=processing]{background:#e08a1426;color:var(--accent)}
+.panel{padding:18px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.toolbar .left{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.search{width:270px;padding-left:34px;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 10px center/16px no-repeat}
+.tools{display:flex;align-items:center;gap:6px}.tools .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+[data-tip]{position:relative}
+.tools [data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;background:#10201f;color:#fff;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap;z-index:20;pointer-events:none}
+.error{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--bad-soft);color:var(--bad);font-weight:600;white-space:pre-line}.error:empty{display:none}
+#completion{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--soft);font-weight:600}#completion:empty{display:none}
+#progress-card{padding:14px 16px;margin-bottom:14px;background:var(--soft);border:1px solid var(--line);border-radius:12px;--okp:0%;--donep:0%}
+.p-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{display:block;padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--muted);font-size:12.5px;font-weight:600;color:var(--muted)}
+.stat b{display:block;font-size:24px;line-height:1.15;color:var(--text);font-weight:700}
+.stat.s{border-top-color:var(--ok)}.stat.s b{color:var(--ok)}.stat.f{border-top-color:var(--bad)}.stat.f b{color:var(--bad)}
+.stat[data-filter]{cursor:pointer;user-select:none}.stat.active{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.progress{position:relative;height:12px;border-radius:99px;overflow:hidden;background:linear-gradient(90deg,var(--ok) var(--okp),var(--bad) var(--okp) var(--donep),var(--line) var(--donep));transition:background .3s}
+.bar{position:absolute;inset:0;width:0;opacity:0}
+.now{display:flex;justify-content:space-between;gap:12px;margin-top:8px;flex-wrap:wrap;font-size:12.5px}.current{font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+.grid,.pivot-grid,.report-grid{border:1px solid var(--line);border-radius:12px;overflow:auto;min-height:220px;max-height:calc(100vh - 330px)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:13px}
+th{background:var(--soft);position:sticky;top:0;z-index:1;font-size:12.5px;font-weight:650;color:var(--muted);white-space:nowrap}
+tbody tr:hover{background:var(--soft)}tbody tr:last-child td{border-bottom:0}
+tr[data-ok="1"] td:first-child{box-shadow:inset 3px 0 var(--ok)}tr[data-ok="0"] td:first-child{box-shadow:inset 3px 0 var(--bad)}
+.grid table{table-layout:fixed}.grid th,.grid td{padding:4px 8px;overflow:hidden}.grid th{padding:7px 8px;white-space:normal;overflow-wrap:anywhere}
+.grid th:nth-child(1){width:8%}.grid th:nth-child(2){width:16%}.grid th:nth-child(3){width:12%}.grid th:nth-child(4),.grid th:nth-child(5){width:8%}.grid th:nth-child(6){width:11%}.grid th:nth-child(7){width:12%}.grid th:nth-child(8){width:7%}.grid th:nth-child(9){width:18%}
+@media(max-width:1000px){.grid table{min-width:960px}}
+.grid td input{padding:3px 6px;border:1px solid transparent;border-radius:7px;background:transparent;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;text-overflow:ellipsis;min-width:0}
+.grid td input[readonly]{cursor:default;box-shadow:none}
+.grid td input.editable{background:var(--primary-soft);border:1px dashed var(--primary);cursor:text}.grid td input.editable:focus{background:var(--surface)}
+.grid td input.invalid{background:var(--bad-soft);border:1px solid var(--bad);color:var(--bad)}
+.resp-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px}
+.empty{padding:60px 16px;text-align:center;color:var(--muted)}.empty b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+.dashboard-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}.dashboard-heading p{margin:3px 0 0;color:var(--muted)}
+.dashboard-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:14px}.dashboard-filters label{min-width:170px;margin:0}.dashboard-filters input{display:block;margin-top:5px}
+#dashboard-message,#report-message{min-height:22px;margin:0 0 8px;color:var(--muted)}.error-text{color:var(--bad)!important}
+#reason-chart{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}#reason-chart h3{margin:0 0 8px;font-size:14px}
+.rbar{display:grid;grid-template-columns:minmax(110px,30%) 1fr 46px;gap:10px;align-items:center;margin:7px 0;font-size:12.5px}
+.rbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.rbar i{display:block;justify-self:start;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--primary),var(--accent));transform-origin:left;animation:grow .6s cubic-bezier(.2,.8,.2,1)}
+.rbar b{text-align:right}@keyframes grow{from{transform:scaleX(0)}}
+.pivot-grid table,.report-grid table{min-width:0}.pivot-grid th,.pivot-grid td{text-align:right;white-space:normal;overflow-wrap:anywhere}
+.pivot-grid th:first-child,.pivot-grid td:first-child{position:sticky;left:0;text-align:left;background:var(--surface);z-index:1}.pivot-grid thead th:first-child{background:var(--soft);z-index:2}
+.pivot-grid tfoot{font-weight:800}.pivot-grid tfoot td,.pivot-grid tfoot td:first-child{background:var(--primary-soft);color:var(--text)}
+.report-grid table{table-layout:fixed}.report-grid th,.report-grid td{padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty-pivot,.empty-report{text-align:center;color:var(--muted);padding:28px!important}
+.table-state{text-align:center;color:var(--muted);padding:24px!important}.loading-indicator{display:inline-block;width:15px;height:15px;margin-right:9px;vertical-align:-3px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;right:22px;bottom:22px;z-index:30;background:#10201f;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 10px 30px #0006;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none;max-width:360px}
+.toast.show{opacity:1;transform:none}.toast.success{background:#12803f}.toast.warning{background:#b45309}.toast.error{background:#c42b2b}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px}.brand{padding:0}.view-tabs{flex-direction:row}.side-foot{margin:0 0 0 auto;flex-direction:row}#pin{display:none}.side{width:auto!important;box-shadow:none!important}.side .lbl{max-width:none!important;margin-left:0!important;opacity:1!important}.nav-ind{width:var(--w)!important;transform:translate(var(--x),var(--y))!important}.app{transition:none!important}main{padding:18px 14px 32px}#start-form{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.search{width:100%}.codes{grid-template-columns:repeat(3,1fr)}.dashboard-heading,.page-head{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-  .hero { color:#fff; padding-top:18px; background:radial-gradient(70% 140% at 85% -30%, #4361ee66, transparent 60%), linear-gradient(180deg,#0b1020,#111a36); }
-  .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; }
-  .brand { display:flex; align-items:center; gap:12px; } .brand p { margin:0; font-size:12px; color:#9fb0d6; }
-  .logo { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; color:#fff; font-weight:800; background:linear-gradient(135deg,#4361ee,#22d3ee); box-shadow:0 6px 18px #4361ee66; }
-  .badge { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:#34d39922; color:#6ee7b7; font-size:12px; font-weight:700; white-space:nowrap; }
-  .badge::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
-  .hero button.mode-toggle { border:0; background:#34d39922; color:#6ee7b7; }
-  .hero button.mode-toggle:hover:not(:disabled) { background:#34d39933; }
-  #start-form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px 28px; padding:22px 0 68px; }
-  .g-auth { flex:1 1 440px; min-width:0; } .codes { display:grid; grid-template-columns:repeat(3,112px); gap:10px; }
-  label { display:block; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:#9fb0d6; margin:0 0 6px; }
-  .token-wrap { display:flex; gap:8px; align-items:center; } .token-wrap input { flex:1; min-width:0; }
-  .azure-token-wrap { display:flex; gap:8px; align-items:center; } .azure-token-wrap input { flex:1; min-width:0; }
-  .hero input { background:#ffffff14; border-color:#ffffff26; color:#fff; } .hero input::placeholder { color:#8190b4; }
-  .hero input:focus { border-color:#8da2ff; box-shadow:0 0 0 3px #4361ee55; }
-  #token.auth-expired { color:#ffb4ab; border-color:var(--bad); background:#dc262633; }
-  .token-expired { color:#ff9d94; font-weight:700; margin-left:6px; text-transform:none; letter-spacing:0; }
-
-  input { width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:inherit; font:inherit; outline:none; transition:border-color .15s, box-shadow .15s; }
-  input:focus { border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-soft); }
-  button { font:inherit; color:inherit; border:1px solid var(--line); background:var(--surface); border-radius:11px; padding:8px 14px; font-weight:600; cursor:pointer; white-space:nowrap; transition:background .15s, transform .15s, box-shadow .15s, color .15s; }
-  button:hover:not(:disabled) { background:var(--soft); } button:disabled { opacity:.4; cursor:not-allowed; }
-  button:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
-  .hero button { background:#ffffff14; border-color:#ffffff26; color:#fff; } .hero button:hover:not(:disabled) { background:#ffffff26; }
-  button.icon { width:38px; height:38px; padding:0; display:inline-grid; place-items:center; border-radius:12px; } button.icon svg { width:18px; height:18px; }
-  .panel button.icon { background:var(--soft); border-color:transparent; } .panel button.icon:hover:not(:disabled) { background:var(--primary-soft); color:var(--primary); }
-  .panel button.danger { color:var(--bad); } .panel button.danger:hover:not(:disabled) { background:var(--bad-soft); color:var(--bad); }
-  .panel button.primary { background:linear-gradient(135deg,var(--primary),#6d83ff); color:#fff; }
-  .panel button.primary:hover:not(:disabled) { background:linear-gradient(135deg,var(--primary-h),var(--primary)); color:#fff; transform:translateY(-1px); box-shadow:0 8px 18px #4361ee44; }
-
-  .panel { position:relative; margin:-48px 0 28px; background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:18px; box-shadow:0 16px 48px #0b102026; }
-  .view-tabs { display:flex; gap:8px; padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:16px; }
-  .view-tabs button { border-color:transparent; background:var(--soft); color:var(--muted); }
-  .view-tabs button.active { background:var(--primary-soft); color:var(--primary); border-color:var(--primary); }
-  .toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; }
-  .toolbar .left { display:flex; align-items:baseline; gap:10px; margin-right:auto; }
-  .search { width:260px; padding-left:36px; border-color:transparent; background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 11px center/16px no-repeat; }
-  .tools { display:flex; align-items:center; gap:6px; } .tools .sep { width:1px; height:22px; background:var(--line); margin:0 4px; }
-  [data-tip] { position:relative; }
-  .tools [data-tip]:hover::after { content:attr(data-tip); position:absolute; top:calc(100% + 6px); right:0; background:#172033; color:#fff; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:600; white-space:nowrap; z-index:20; pointer-events:none; }
-  .error { margin:0 0 12px; padding:10px 14px; border-radius:12px; background:var(--bad-soft); color:var(--bad); font-weight:600; white-space:pre-line; } .error:empty { display:none; }
-  #completion { margin:0 0 12px; padding:10px 14px; border-radius:12px; background:var(--soft); font-weight:600; } #completion:empty { display:none; }
-
-  .pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; background:var(--soft); color:var(--muted); font-size:12px; font-weight:700; white-space:nowrap; }
-  .hero .pill { background:#ffffff14; color:#c7d2f0; } .hero .pill.ok { background:#34d39922; color:#6ee7b7; }
-  .pill::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
-  .pill.ok, [data-state=completed] { background:var(--ok-soft); color:var(--ok); } .pill.bad, [data-state=cancelled] { background:var(--bad-soft); color:var(--bad); }
-  [data-state=processing] { background:var(--primary-soft); color:var(--primary); }
-
-  #progress-card { background:var(--soft); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
-  .p-head { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px; } .p-head h2 { font-size:15px; }
-  .stats { display:flex; flex-wrap:wrap; gap:6px; margin-left:auto; }
-  .stat { display:inline-flex; align-items:center; padding:3px 11px; border-radius:999px; background:var(--surface); border:1px solid var(--line); font-size:12px; font-weight:600; color:var(--muted); }
-  .stat::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--muted); margin-right:7px; } .stat.s::before { background:var(--ok); } .stat.f::before { background:var(--bad); }
-  .stat b { margin-left:6px; font-size:14px; color:var(--text); } .stat.s b { color:var(--ok); } .stat.f b { color:var(--bad); }
-  .stat[data-filter] { cursor:pointer; user-select:none; } .stat.active { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
-  .progress { height:10px; background:var(--surface); border-radius:99px; overflow:hidden; border:1px solid var(--line); }
-  .bar { height:100%; width:0; background:linear-gradient(90deg,#4361ee,#22d3ee); border-radius:99px; transition:width .3s; }
-  .now { display:flex; justify-content:space-between; gap:12px; margin-top:8px; flex-wrap:wrap; font-size:12px; } .current { font-family:ui-monospace, monospace; word-break:break-all; }
-  .dashboard-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; }
-  .dashboard-heading p { margin:4px 0 0; color:var(--muted); }
-  .dashboard-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-bottom:16px; }
-  .dashboard-filters label { color:var(--muted); min-width:170px; margin:0; }
-  .dashboard-filters input { display:block; margin-top:5px; }
-  #dashboard-message { min-height:22px; margin:0 0 8px; color:var(--muted); }
-  #dashboard-message.error-text { color:var(--bad); }
-  #reason-chart { margin:0 0 14px; }
-  #reason-chart h3 { margin:0 0 8px; font-size:14px; }
-  .rbar { display:grid; grid-template-columns:minmax(110px,30%) 1fr 46px; gap:10px; align-items:center; margin:6px 0; font-size:12.5px; }
-  .rbar span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); }
-  .rbar i { display:block; justify-self:start; height:14px; border-radius:7px; background:linear-gradient(90deg,var(--primary),var(--accent,#22d3ee)); box-shadow:0 0 14px var(--primary-soft),0 4px 0 #0004; transform-origin:left; animation:grow .7s cubic-bezier(.2,.8,.2,1); }
-  .rbar b { text-align:right; }
-  @keyframes grow { from { transform:scaleX(0); } }
-  .pivot-grid { border:1px solid var(--line); border-radius:14px; overflow:auto; max-height:calc(100vh - 360px); min-height:180px; }
-  .pivot-grid table { width:100%; min-width:0; table-layout:auto; }
-  .pivot-grid th, .pivot-grid td { text-align:right; white-space:normal; overflow-wrap:anywhere; }
-  .pivot-grid th:first-child, .pivot-grid td:first-child { position:sticky; left:0; text-align:left; background:var(--surface); z-index:1; }
-  .pivot-grid thead th:first-child { background:var(--soft); z-index:2; }
-  .pivot-grid tfoot { font-weight:800; background:var(--primary-soft); }
-  .pivot-grid tfoot td { color:var(--text); background:var(--primary-soft); }
-  .pivot-grid tfoot td:first-child { background:var(--primary-soft); z-index:2; }
-  .pivot-grid .empty-pivot { text-align:center; color:var(--muted); padding:28px; }
-  .report-grid { border:1px solid var(--line); border-radius:14px; overflow:auto; max-height:calc(100vh - 360px); min-height:180px; }
-  .report-grid table { width:100%; min-width:0; table-layout:fixed; }
-  .report-grid th, .report-grid td { min-width:0; max-width:none; padding:5px 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:top; }
-  .report-grid th:nth-child(1) { width:8%; }
-  .report-grid th:nth-child(2) { width:16%; }
-  .report-grid th:nth-child(3) { width:13%; }
-  .report-grid th:nth-child(4), .report-grid th:nth-child(5) { width:10%; }
-  .report-grid th:nth-child(6) { width:12%; }
-  .report-grid th:nth-child(7) { width:15%; }
-  .report-grid th:nth-child(8) { width:10%; }
-  .report-grid th:nth-child(9) { width:6%; }
-  .report-grid .empty-report { text-align:center; color:var(--muted); padding:28px; }
-  .table-state { text-align:center; color:var(--muted); padding:24px !important; }
-  .table-state.error-text { color:var(--bad); }
-  .table-loading { white-space:nowrap; }
-  .loading-indicator { display:inline-block; width:15px; height:15px; margin-right:9px; vertical-align:-3px; border:2px solid var(--line); border-top-color:var(--primary); border-radius:50%; animation:table-spin .75s linear infinite; }
-  @keyframes table-spin { to { transform:rotate(360deg); } }
-  #report-message { min-height:22px; margin:0 0 8px; color:var(--muted); }
-  #report-message.error-text { color:var(--bad); }
-
-  .grid { border:1px solid var(--line); border-radius:14px; overflow:auto; max-height:calc(100vh - 340px); min-height:280px; }
-  table { border-collapse:collapse; width:100%; }
-  th, td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; font-size:13px; }
-  th { background:var(--soft); position:sticky; top:0; z-index:1; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); white-space:nowrap; }
-  tbody tr:hover { background:var(--soft); } tbody tr:last-child td { border-bottom:0; }
-  tr[data-ok="1"] td:first-child { box-shadow:inset 3px 0 var(--ok); } tr[data-ok="0"] td:first-child { box-shadow:inset 3px 0 var(--bad); }
-  .grid table { table-layout:fixed; } .grid th, .grid td { padding:4px 8px; overflow:hidden; } .grid th { padding:6px 8px; white-space:normal; overflow-wrap:anywhere; }
-  .grid th:nth-child(1) { width:8%; } .grid th:nth-child(2) { width:16%; }
-  .grid th:nth-child(3) { width:12%; } .grid th:nth-child(4), .grid th:nth-child(5) { width:8%; }
-  .grid th:nth-child(6) { width:11%; } .grid th:nth-child(7) { width:12%; }
-  .grid th:nth-child(8) { width:7%; } .grid th:nth-child(9) { width:18%; }
-  @media (max-width:1000px) { .grid table { min-width:960px; } }
-  .grid td input { padding:3px 6px; border:1px solid transparent; border-radius:8px; background:transparent; font:12.5px ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow:ellipsis; min-width:0; }
-  .grid td input[readonly] { cursor:default; box-shadow:none; }
-  .grid td input.editable { background:var(--primary-soft); border:1px dashed var(--primary); cursor:text; } .grid td input.editable:focus { background:var(--surface); }
-  .grid td input.invalid { background:var(--bad-soft); border:1px solid var(--bad); color:var(--bad); }
-  .response-cell { white-space:nowrap; }
-  .resp-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:12.5px ui-monospace, SFMono-Regular, Menlo, monospace; padding:3px 6px; }
-  .empty { padding:56px 16px; text-align:center; color:var(--muted); font-size:13px; } .empty b { display:block; color:var(--text); font-size:15px; margin-bottom:4px; }
-
-  .toast { position:fixed; right:22px; bottom:22px; z-index:10; background:#172033; color:#fff; padding:12px 16px; border-radius:12px; box-shadow:0 10px 30px #17203355; opacity:0; transform:translateY(12px); transition:.2s; pointer-events:none; max-width:340px; }
-  .toast.show { opacity:1; transform:none; } .toast.success { background:#0f9d63; } .toast.warning { background:#b45309; } .toast.error { background:#d92d20; }
-  @media (max-width:700px) { .wrap { padding:0 12px; } .topbar { flex-direction:column; align-items:flex-start; } .search { width:100%; } .stats { margin-left:0; } .codes { grid-template-columns:repeat(3,1fr); width:100%; } .dashboard-heading { flex-direction:column; } }
+/* ---- auto sidebar: slim rail that opens on hover/focus, or stays open when pinned ---- */
+body{--rw:72px}body.pinned{--rw:236px}
+.app{transition:grid-template-columns .32s cubic-bezier(.2,.8,.2,1)}
+.side{justify-self:start;width:72px;z-index:40;transition:width .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s}
+.side.open{width:236px;box-shadow:14px 0 44px #0007}
+.side .lbl{display:block;max-width:0;margin-left:-12px;opacity:0;white-space:nowrap;overflow:hidden;transition:max-width .32s cubic-bezier(.2,.8,.2,1),margin .32s,opacity .2s}
+.side.open .lbl{max-width:170px;margin-left:0;opacity:1;transition-delay:0s,0s,.1s}
+.side-foot button:disabled{cursor:not-allowed}
+#mode-badge svg{transition:color .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+#mode-badge[aria-pressed=false] svg{color:#5eead4}#mode-badge[aria-pressed=true] svg{color:#f5a524}
+#mode-badge:active svg{transform:scale(.8) rotate(-12deg)}
+#pin[aria-pressed=true]{color:#5eead4}#pin[aria-pressed=true] svg{transform:rotate(-35deg)}
+/* sliding active indicator */
+.nav-ind{position:absolute;left:0;top:0;width:100%;height:var(--h,0);transform:translateY(var(--y,0));background:#2dd4bf1f;border-radius:10px;box-shadow:inset 3px 0 #2dd4bf;transition:transform .45s cubic-bezier(.34,1.36,.5,1),height .3s,width .3s;pointer-events:none}
+/* view transitions: only the content card animates, direction follows tab order */
+.panel{view-transition-name:panel}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-group(panel){animation-duration:.5s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(panel){animation:vt-out .2s ease both}
+::view-transition-new(panel){animation:vt-in .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vt-out{to{opacity:0;transform:translateX(calc(var(--dir,1)*-36px)) scale(.985);filter:blur(6px)}}
+@keyframes vt-in{from{opacity:0;transform:translateX(calc(var(--dir,1)*36px)) scale(.985);filter:blur(6px)}}
+.view-enter{animation:vt-in .5s cubic-bezier(.2,.8,.2,1) both}
 </style>
 </head>
 <body>
-<div class="hero"><div class="wrap">
-  <header class="topbar">
-    <button type="button" class="badge mode-toggle" id="mode-badge" aria-pressed="false" title="Switch processing destination">Online processing</button>
-  </header>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="logo">G</div><div class="lbl"><b>Service GUID</b><span>Batch processor</span></div></div>
+  <nav class="view-tabs" aria-label="Application views"><span class="nav-ind" aria-hidden="true"></span>
+    <button type="button" id="processor-tab" class="active" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Processor</span></button>
+    <button type="button" id="dashboard-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Dashboard</span></button>
+    <button type="button" id="report-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></svg><span class="lbl">Report</span></button>
+  </nav>
+  <div class="side-foot">
+    <button type="button" id="mode-badge" aria-pressed="false" title="Switch between online and local processing"><svg id="mode-icon-online" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10a6 6 0 0 0-11.7-1.5A4.5 4.5 0 0 0 7 17.5h10.5A3.75 3.75 0 0 0 18 10z"/></svg><svg id="mode-icon-local" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl" id="mode-label">Online processing</span></button>
+    <button type="button" id="theme-toggle" title="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="lbl">Theme</span></button>
+    <button type="button" id="pin" aria-pressed="false" title="Keep the sidebar open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z"/></svg><span class="lbl">Pin sidebar</span></button>
+  </div>
+</aside>
 
-  <form id="start-form" autocomplete="off">
-    <div class="g-auth">
-      <label for="token">Bearer token</label>
-      <div class="token-wrap">
-        <input id="token" type="password" required placeholder="Paste your token">
-        <button type="button" id="toggle-token" class="icon" aria-label="Show Bearer token" aria-pressed="false" title="Show Bearer token">
-          <svg id="show-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-          <svg id="hide-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
-        </button>
-        <button type="button" id="save-token">Save</button>
-        <span class="pill" id="token-pill">Not saved</span>
+<main>
+  <div class="page-head"><div><h1 id="page-title">Processor</h1><p id="page-sub">Paste rows, validate them, and send each service GUID for processing.</p></div></div>
+
+  <details class="card" id="connection" open>
+    <summary>Connection and credentials <span class="pill" id="token-pill">Not saved</span></summary>
+    <form id="start-form" autocomplete="off">
+      <div class="g-auth">
+        <div>
+          <label for="token">Bearer token</label>
+          <div class="token-wrap">
+            <input id="token" type="password" required placeholder="Paste your token">
+            <button type="button" id="toggle-token" class="icon" aria-label="Show Bearer token" aria-pressed="false" title="Show Bearer token">
+              <svg id="show-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg id="hide-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
+            </button>
+            <button type="button" id="save-token">Save</button>
+          </div>
+        </div>
+        <div>
+          <label for="azure-token">Azure token</label>
+          <div class="azure-token-wrap">
+            <input id="azure-token" type="password" autocomplete="off" placeholder="Generate Azure token">
+            <button type="button" id="toggle-azure-token" class="icon" aria-label="Show Azure token" aria-pressed="false" title="Show Azure token">
+              <svg id="show-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg id="hide-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
+            </button>
+            <button type="button" id="copy-azure-token" class="icon" aria-label="Copy Azure token" title="Copy Azure token" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+            </button>
+            <button type="button" id="generate-azure-token">Generate</button>
+          </div>
+        </div>
       </div>
-      <label for="azure-token" style="margin-top:12px">Azure Token</label>
-      <div class="azure-token-wrap">
-        <input id="azure-token" type="password" autocomplete="off" placeholder="Generate Azure token">
-        <button type="button" id="toggle-azure-token" class="icon" aria-label="Show Azure token" aria-pressed="false" title="Show Azure token">
-          <svg id="show-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-          <svg id="hide-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
-        </button>
-        <button type="button" id="copy-azure-token" class="icon" aria-label="Copy Azure token" title="Copy Azure token" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
-        </button>
-        <button type="button" id="generate-azure-token">Generate</button>
+      <div class="codes">
+        <div><label for="organization-code" title="Organization code">Organization</label><input id="organization-code" type="text" value="U002" required></div>
+        <div><label for="group-code" title="Group code">Group</label><input id="group-code" type="text" value="D600" required></div>
+        <div><label for="source-code" title="Source code">Source</label><input id="source-code" type="text" value="D600" required></div>
       </div>
-    </div>
-    <div class="codes">
-      <div><label for="organization-code" title="Organization code">Organization</label><input id="organization-code" type="text" value="U002" required></div>
-      <div><label for="group-code" title="Group code">Group</label><input id="group-code" type="text" value="D600" required></div>
-      <div><label for="source-code" title="Source code">Source</label><input id="source-code" type="text" value="D600" required></div>
-    </div>
-  </form>
-  </div></div>
-  <div class="wrap">
-  <section class="panel">
-    <nav class="view-tabs" aria-label="Application views">
-      <button type="button" id="processor-tab" class="active" aria-selected="true">Processor</button>
-      <button type="button" id="dashboard-tab" aria-selected="false">Dashboard</button>
-      <button type="button" id="report-tab" aria-selected="false">Report</button>
-    </nav>
+    </form>
+  </details>
+
+  <section class="card panel">
     <div id="processor-view">
-    <div class="toolbar">
-      <div class="left"><h2>Input data</h2><span id="input-count" class="muted small"></span></div>
-      <input id="result-search" class="search" placeholder="Search any column or response">
-      <div class="tools">
-        <button id="start" type="submit" form="start-form" class="icon primary" data-tip="Start processing" aria-label="Start processing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"></polygon></svg></button>
-        <button type="button" id="cancel" class="icon danger" disabled data-tip="Cancel processing" aria-label="Cancel processing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg></button>
-        <span class="sep"></span>
-        <button type="button" id="retry" class="icon" hidden data-tip="Retry failed IDs" aria-label="Retry failed IDs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg></button>
-        <button type="button" id="download" class="icon" hidden data-tip="Download results" aria-label="Download results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg></button>
-        <button type="button" id="clear-table" class="icon danger" hidden data-tip="Clear table" aria-label="Clear table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg></button>
+      <div class="toolbar">
+        <div class="left"><h2>Input data</h2><span id="input-count" class="muted small"></span></div>
+        <input id="result-search" class="search" placeholder="Search any column or response (press /)">
+        <div class="tools">
+          <button id="start" type="submit" form="start-form" class="icon primary" data-tip="Start processing (Ctrl+Enter)" aria-label="Start processing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"></polygon></svg></button>
+          <button type="button" id="cancel" class="icon danger" disabled data-tip="Cancel processing" aria-label="Cancel processing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg></button>
+          <span class="sep"></span>
+          <button type="button" id="retry" class="icon" hidden data-tip="Retry failed IDs" aria-label="Retry failed IDs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg></button>
+          <button type="button" id="download" class="icon" hidden data-tip="Download results" aria-label="Download results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg></button>
+          <button type="button" id="clear-table" class="icon danger" hidden data-tip="Clear table" aria-label="Clear table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg></button>
+        </div>
       </div>
-    </div>
-    <p id="message" class="error"></p><p id="completion"></p>
-
-    <div id="progress-card" hidden>
-      <div class="p-head"><h2 id="processing-title">Processing</h2><span id="live-status" class="pill">Ready</span>
+      <p id="message" class="error"></p><p id="completion"></p>
+      <div id="progress-card" hidden>
+        <div class="p-head"><h2 id="processing-title">Processing</h2><span id="live-status" class="pill">Ready</span></div>
         <div class="stats">
           <span class="stat" data-filter="all" title="Show all rows">Total<b id="total">0</b></span><span class="stat">Completed<b id="completed">0</b></span>
           <span class="stat s" data-filter="1" title="Show successful rows only">Successful<b id="successful">0</b></span><span class="stat f" data-filter="0" title="Show failed rows only">Failed<b id="failed">0</b></span><span class="stat">Remaining<b id="remaining">0</b></span>
         </div>
+        <div class="progress"><div id="bar" class="bar"></div></div>
+        <div class="now"><span id="status-message" class="muted">Starting...</span><span>Now processing: <span id="current" class="current">-</span></span></div>
       </div>
-      <div class="progress"><div id="bar" class="bar"></div></div>
-      <div class="now"><span id="status-message" class="muted">Starting...</span><span>Now processing: <span id="current" class="current">-</span></span></div>
+      <div class="grid"><table><thead><tr><th>Date</th><th>serviceguid</th><th>document_number</th><th>tenant_code</th><th>route_code</th><th>document_date</th><th>failure_reason</th><th>Status</th><th>Response</th></tr></thead><tbody id="guid-rows"></tbody></table><div id="empty" class="empty"><b>No data yet</b>Paste your rows into the first Date cell.</div></div>
     </div>
 
-    <div class="grid"><table><thead><tr><th>Date</th><th>serviceguid</th><th>document_number</th><th>tenant_code</th><th>route_code</th><th>document_date</th><th>failure_reason</th><th>Status</th><th>Response</th></tr></thead><tbody id="guid-rows"></tbody></table><div id="empty" class="empty"><b>No data yet</b>Paste your rows into the first Date cell.</div></div>
-    </div>
     <div id="dashboard-view" hidden>
       <div class="dashboard-heading">
         <div><h2>Failure reasons by date</h2><p>Count of each trimmed reason from the configured data source.</p></div>
         <button type="button" id="dashboard-refresh">Refresh data</button>
       </div>
       <div class="dashboard-filters">
-        <label for="date-from">Date From<input type="date" id="date-from"></label>
-        <label for="date-to">Date To<input type="date" id="date-to"></label>
+        <label for="date-from">Date from<input type="date" id="date-from"></label>
+        <label for="date-to">Date to<input type="date" id="date-to"></label>
         <span id="dashboard-count" class="muted small"></span>
       </div>
       <p id="dashboard-message" role="status" aria-live="polite"></p>
-      <section id="reason-chart" hidden aria-labelledby="reason-chart-title">
-        <h3 id="reason-chart-title">Top failure reasons</h3>
-        <div id="reason-chart-bars" role="list"></div>
-      </section>
-      <div class="pivot-grid">
-        <table id="pivot-table">
-          <thead></thead><tbody></tbody><tfoot></tfoot>
-        </table>
-      </div>
+      <section id="reason-chart" hidden aria-labelledby="reason-chart-title"><h3 id="reason-chart-title">Top failure reasons</h3><div id="reason-chart-bars" role="list"></div></section>
+      <div class="pivot-grid"><table id="pivot-table"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
     </div>
+
     <div id="report-view" hidden>
       <div class="dashboard-heading">
         <div><h2>Processing report</h2><p>All spreadsheet rows for the selected date range.</p></div>
-        <div class="tools">
-          <button type="button" id="report-refresh">Refresh data</button>
-          <button type="button" id="report-download" class="primary">Download Excel</button>
-        </div>
+        <div class="tools"><button type="button" id="report-refresh">Refresh data</button><button type="button" id="report-download" class="primary">Download Excel</button></div>
       </div>
       <div class="dashboard-filters">
-        <label for="report-date-from">Date From<input type="date" id="report-date-from"></label>
-        <label for="report-date-to">Date To<input type="date" id="report-date-to"></label>
-        <label for="report-document-number">document_number<input type="search" id="report-document-number" placeholder="Search document number"></label>
+        <label for="report-date-from">Date from<input type="date" id="report-date-from"></label>
+        <label for="report-date-to">Date to<input type="date" id="report-date-to"></label>
+        <label for="report-document-number">Document number<input type="search" id="report-document-number" placeholder="Search document number"></label>
         <span id="report-count" class="muted small"></span>
       </div>
       <p id="report-message" role="status" aria-live="polite"></p>
-      <div class="report-grid">
-        <table id="report-table"><thead></thead><tbody></tbody></table>
-      </div>
+      <div class="report-grid"><table id="report-table"><thead></thead><tbody></tbody></table></div>
     </div>
   </section>
+</main>
 </div>
 <div id="toast" class="toast"></div>
 
@@ -274,7 +265,7 @@
   function apiUrl(path) { return `${processingMode === "local" ? LOCAL_API_BASE : ONLINE_API_BASE}${path}`; }
   function updateProcessingMode() {
     const localMode = processingMode === "local";
-    $("mode-badge").textContent = `${localMode ? "Local" : "Online"} processing`;
+    $("mode-label").textContent = `${localMode ? "Local" : "Online"} processing`; $("mode-icon-local").hidden = !localMode; $("mode-icon-online").hidden = localMode; $("mode-badge").title = localMode ? "Local processing (click for online)" : "Online processing (click for local)";
     $("mode-badge").setAttribute("aria-pressed", String(localMode));
   }
   $("mode-badge").onclick = () => {
@@ -856,6 +847,57 @@
     if (!response.ok) return showError(data.detail);
     $("completion").textContent = ""; $("retry").hidden = true; connect(data.job_id);
   };
+
+  // ---- Template extras (UI only; processing logic above is unchanged) ----
+  const PAGES = { processor: ["Processor", "Paste rows, validate them, and send each service GUID for processing."], dashboard: ["Dashboard", "See which failure reasons occur on which dates."], report: ["Report", "Browse, filter, and export every processed record."] };
+  Object.keys(PAGES).forEach(name => $(`${name}-tab`).addEventListener("click", () => { $("page-title").textContent = PAGES[name][0]; $("page-sub").textContent = PAGES[name][1]; }));
+  const syncThemeButton = () => $("theme-toggle").querySelector(".lbl").textContent = document.documentElement.dataset.theme === "dark" ? "Light theme" : "Dark theme";
+  $("theme-toggle").onclick = () => { const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; store.set("sgp-theme", next); syncThemeButton(); };
+  syncThemeButton();
+  // Segmented progress rail: green = successful share, red = failed share.
+  const originalRender = render;
+  render = function (data, results) {
+    originalRender.apply(this, arguments);
+    const total = data.total || 0, ok = total ? data.successful * 100 / total : 0, done = total ? data.completed * 100 / total : 0;
+    $("progress-card").style.setProperty("--okp", ok + "%"); $("progress-card").style.setProperty("--donep", done + "%");
+  };
+  document.addEventListener("keydown", event => {
+    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if (event.key === "/" && !typing) { event.preventDefault(); setActiveView("processor"); $("result-search").focus(); }
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !$("start").disabled) $("start-form").requestSubmit();
+  });
+  // ---- Auto sidebar, sliding indicator, animated view transitions ----
+  const side = document.querySelector(".side"), nav = document.querySelector(".view-tabs"), ind = nav.querySelector(".nav-ind");
+  let openTimer, closeTimer;
+  const setOpen = on => { clearTimeout(openTimer); clearTimeout(closeTimer); side.classList.toggle("open", on || document.body.classList.contains("pinned")); };
+  const wantOpen = () => { clearTimeout(closeTimer); clearTimeout(openTimer); openTimer = setTimeout(() => setOpen(true), 90); };
+  const wantClose = delay => { clearTimeout(openTimer); clearTimeout(closeTimer); closeTimer = setTimeout(() => setOpen(false), delay ?? 420); };
+  side.addEventListener("mouseenter", wantOpen); side.addEventListener("mouseleave", () => wantClose());
+  side.addEventListener("focusin", wantOpen); side.addEventListener("focusout", e => { if (!side.contains(e.relatedTarget)) wantClose(200); });
+  function setPinned(on) {
+    document.body.classList.toggle("pinned", on); $("pin").setAttribute("aria-pressed", String(on));
+    $("pin").querySelector(".lbl").textContent = on ? "Unpin sidebar" : "Pin sidebar"; setOpen(on); setTimeout(fitColumns, 360);
+  }
+  $("pin").onclick = () => { const on = !document.body.classList.contains("pinned"); store.set("sgp-pinned", on ? "1" : "0"); setPinned(on); };
+  setPinned(store.get("sgp-pinned") === "1");
+  function moveIndicator() {
+    const b = nav.querySelector("button.active"); if (!b) return;
+    ind.style.setProperty("--x", b.offsetLeft + "px"); ind.style.setProperty("--y", b.offsetTop + "px");
+    ind.style.setProperty("--w", b.offsetWidth + "px"); ind.style.setProperty("--h", b.offsetHeight + "px");
+  }
+  moveIndicator(); addEventListener("resize", moveIndicator); document.fonts?.ready.then(moveIndicator);
+  const baseSetActiveView = setActiveView, VIEW_ORDER = ["processor", "dashboard", "report"]; let currentView = "processor";
+  setActiveView = function (view) {
+    if (view === currentView) return baseSetActiveView(view);
+    document.documentElement.style.setProperty("--dir", VIEW_ORDER.indexOf(view) > VIEW_ORDER.indexOf(currentView) ? 1 : -1);
+    currentView = view;
+    const swap = () => { baseSetActiveView(view); moveIndicator(); };
+    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(swap);
+    else { swap(); const el = $(`${view}-view`); el.classList.remove("view-enter"); void el.offsetWidth; el.classList.add("view-enter"); }
+  };
+  // After picking a view the sidebar tucks itself away again (unless pinned).
+  VIEW_ORDER.forEach(name => $(`${name}-tab`).addEventListener("click", () => wantClose(1100)));
+  $("mode-badge").addEventListener("click", () => showToast(`Switched to ${processingMode} processing.`));
 </script>
 </body>
 </html>
