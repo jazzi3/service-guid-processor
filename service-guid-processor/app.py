@@ -1333,12 +1333,15 @@ async def retry_job(job_id: str) -> dict[str, Any]:
 
 @app.get("/api/jobs/{job_id}")
 async def job_status(job_id: str) -> dict[str, Any]:
+    return _job_status_snapshot(job_id)
+
+
+def _job_status_snapshot(job_id: str, results_from: int = 0) -> dict[str, Any]:
     job = jobs.get(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found.")
-    # Snapshot results inside the lock to avoid a race with the writer thread.
     with job["lock"]:
-        results_snapshot = list(job["results"])
+        results_snapshot = list(job["results"][max(results_from, 0):])
     return {
         "id": job["id"],
         "state": job["state"],
@@ -1364,9 +1367,12 @@ async def job_socket(websocket: WebSocket, job_id: str) -> None:
         await websocket.close(code=1008)
         return
     await websocket.accept()
+    results_sent = 0
     try:
         while True:
-            await websocket.send_json(await job_status(job_id))
+            status = _job_status_snapshot(job_id, results_sent)
+            await websocket.send_json(status)
+            results_sent += len(status["results"])
             if jobs[job_id]["state"] in {"completed", "cancelled"}:
                 break
             await asyncio.sleep(0.4)

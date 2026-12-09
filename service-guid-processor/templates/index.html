@@ -254,6 +254,7 @@
 
 <script>
   const $ = id => document.getElementById(id); let jobId = null, socket = null, demo = null, toastTimer, dashboardController = null, reportController = null, dashboardLoaded = false, reportLoaded = false, tablePasteLocked = false, statusFilter = "";
+  const guidRowsByValue = new Map();
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   const LOCAL_API_BASE = "http://127.0.0.1:8000";
   const isLocalPage = ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -465,13 +466,24 @@
 
   const TABLE_FIELDS = ["Date", "serviceguid", "document_number", "tenant_code", "route_code", "document_date", "failure_reason", "Response"];
   const INPUT_FIELDS = TABLE_FIELDS.slice(0, -1);
+  function rebuildGuidRowsByValue() {
+    guidRowsByValue.clear();
+    document.querySelectorAll('#guid-rows input[data-field="serviceguid"]').forEach(input => {
+      const guid = input.value.trim();
+      if (guid) {
+        const rows = guidRowsByValue.get(guid) || [];
+        rows.push(input.closest("tr"));
+        guidRowsByValue.set(guid, rows);
+      }
+    });
+  }
   function addGuidRow(values = []) {
     const row = document.createElement("tr"), first = $("guid-rows").rows.length === 0;
     row.innerHTML = INPUT_FIELDS.map((field, index) => `<td><input type="text" data-field="${field}" value="${escapeHtml(values[index] || "")}" title="${escapeHtml(values[index] || "")}" aria-label="${field}" ${first && index === 0 ? 'class="editable" placeholder="Click, then paste"' : "readonly"}></td>`).join("") + '<td class="guid-status"></td><td class="guid-response response-cell"></td>';
     $("guid-rows").appendChild(row);
     if (first) row.querySelector("input").addEventListener("input", e => { e.target.title = e.target.value; clearValidation(); updateCount(); if (!e.target.value.trim()) clearTable(true); });
   }
-  function renderGrid(rows = [[]]) { $("guid-rows").innerHTML = ""; rows.forEach(addGuidRow); updateCount(); }
+  function renderGrid(rows = [[]]) { $("guid-rows").innerHTML = ""; rows.forEach(addGuidRow); rebuildGuidRowsByValue(); updateCount(); }
   function parsePastedRows(text) {
     const lines = text.replace(/\r\n?/g, "\n").split("\n");
     if (lines[lines.length - 1] === "") lines.pop();
@@ -504,6 +516,7 @@
       });
     });
     tablePasteLocked = true;
+    rebuildGuidRowsByValue();
     updateCount();
   }
 
@@ -561,7 +574,7 @@
     });
     return errors;
   }
-  function render(data) {
+  function render(data, resultsToRender = data.results) {
     setTokenExpired(data.auth_expired === true);
     $("progress-card").hidden = false;
     ["total","completed","successful","failed","remaining"].forEach(k => $(k).textContent = data[k]);
@@ -570,15 +583,16 @@
     $("current").textContent = data.current || "-"; $("status-message").textContent = data.status_message;
     $("live-status").textContent = data.state === "processing" ? "In progress" : data.state === "completed" ? "Complete" : data.state;
     $("live-status").dataset.state = data.state;
-    const byGuid = new Map(data.results.map(r => [r.serviceGUID, r]));
-    document.querySelectorAll("#guid-rows tr").forEach(row => {
-      const r = byGuid.get(row.querySelector('[data-field="serviceguid"]').value.trim()); if (!r) return;
+    resultsToRender.forEach(r => {
+      const rows = guidRowsByValue.get(r.serviceGUID.trim()) || [];
       const resp = r.DisplayResponse || r.Response || "", ok = r.Status === "Success";
-      row.dataset.response = r.Response || resp; row.dataset.status = r.Status; row.dataset.ok = ok ? "1" : "0";
-      row.querySelector(".guid-status").innerHTML = `<span class="pill ${ok ? "ok" : "bad"}">${escapeHtml(r.Status)}</span>`;
-      row.querySelector(".guid-response").innerHTML = `<div class="resp-text" title="${escapeHtml(resp)}">${escapeHtml(resp.replace(/\s+/g, " ") || "No response")}</div>`;
+      rows.forEach(row => {
+        row.dataset.response = r.Response || resp; row.dataset.status = r.Status; row.dataset.ok = ok ? "1" : "0";
+        row.querySelector(".guid-status").innerHTML = `<span class="pill ${ok ? "ok" : "bad"}">${escapeHtml(r.Status)}</span>`;
+        row.querySelector(".guid-response").innerHTML = `<div class="resp-text" title="${escapeHtml(resp)}">${escapeHtml(resp.replace(/\s+/g, " ") || "No response")}</div>`;
+        filterRow(row);
+      });
     });
-    filterRows();
     const done = data.state === "completed" || data.state === "cancelled";
     $("cancel").disabled = done || data.workbook_status === "saving"; $("download").hidden = !done; $("retry").hidden = !done || data.failed === 0 || data.auth_expired;
     $("clear-table").disabled = !done; if (done) lockFirstCell(false);
@@ -715,7 +729,8 @@
   $("clear-table").onclick = () => clearTable();
   $("guid-rows").addEventListener("paste", pasteIntoGrid);
   renderGrid(); window.addEventListener("resize", fitColumns);
-  function filterRows() { const q = $("result-search").value.trim().toLowerCase(); document.querySelectorAll("#guid-rows tr").forEach(row => { const values = [...row.querySelectorAll("input")].map(input => input.value).join(" "); row.hidden = (Boolean(q) && !(row.textContent + values).toLowerCase().includes(q)) || (Boolean(statusFilter) && row.dataset.ok !== statusFilter); }); }
+  function filterRow(row) { const q = $("result-search").value.trim().toLowerCase(), values = [...row.querySelectorAll("input")].map(input => input.value).join(" "); row.hidden = (Boolean(q) && !(row.textContent + values).toLowerCase().includes(q)) || (Boolean(statusFilter) && row.dataset.ok !== statusFilter); }
+  function filterRows() { document.querySelectorAll("#guid-rows tr").forEach(filterRow); }
   $("result-search").oninput = filterRows;
   document.querySelectorAll(".stat[data-filter]").forEach(chip => chip.onclick = () => {
     statusFilter = chip.dataset.filter === "all" || statusFilter === chip.dataset.filter ? "" : chip.dataset.filter;
@@ -728,13 +743,14 @@
     const me = demo = { cancelled: false }, results = [], total = guids.length; let i = 0;
     const st = { total, completed: 0, successful: 0, failed: 0, remaining: total, current: "", status_message: "Demo mode: simulated responses, no request was sent.", state: "processing", results };
     const step = () => {
-      if (me.cancelled) { if (demo === me) { st.state = "cancelled"; st.current = ""; render(st); } return; }
-      if (i >= total) { st.state = "completed"; st.current = ""; st.status_message = "Finished"; render(st); return; }
-      const g = guids[i++]; st.current = g; render(st);
+      if (me.cancelled) { if (demo === me) { st.state = "cancelled"; st.current = ""; render(st, []); } return; }
+      if (i >= total) { st.state = "completed"; st.current = ""; st.status_message = "Finished"; render(st, []); return; }
+      const g = guids[i++]; st.current = g; render(st, []);
       setTimeout(() => {
         if (me.cancelled) return step();
-        const ok = Math.random() > .25; results.push({ serviceGUID: g, Status: ok ? "Success" : "Failed", Response: ok ? '{"status":"OK","message":"Processed"}' : '{"error":"Simulated failure"}' });
-        st.completed++; ok ? st.successful++ : st.failed++; st.remaining--; render(st); step();
+        const ok = Math.random() > .25, result = { serviceGUID: g, Status: ok ? "Success" : "Failed", Response: ok ? '{"status":"OK","message":"Processed"}' : '{"error":"Simulated failure"}' };
+        results.push(result);
+        st.completed++; ok ? st.successful++ : st.failed++; st.remaining--; render(st, [result]); step();
       }, 450);
     };
     demo.state = st; step();
