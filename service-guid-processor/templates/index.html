@@ -726,6 +726,21 @@ body{--rw:72px}body.pinned{--rw:236px}
   })().catch(error => {
     msalConfigError = error instanceof Error ? error.message : "Could not load Microsoft sign-in configuration.";
   });
+  let azureTokenExpiresAt = 0;
+  let azureTokenExpiryTimer = null;
+  const updateAzureTokenExpiry = () => {
+    refreshCreds();
+    if (azureTokenExpiresAt <= Date.now() && azureTokenExpiryTimer) {
+      clearInterval(azureTokenExpiryTimer);
+      azureTokenExpiryTimer = null;
+    }
+  };
+  const startAzureTokenExpiry = () => {
+    azureTokenExpiresAt = Date.now() + 59 * 60 * 1000;
+    if (azureTokenExpiryTimer) clearInterval(azureTokenExpiryTimer);
+    updateAzureTokenExpiry();
+    azureTokenExpiryTimer = setInterval(updateAzureTokenExpiry, 1000);
+  };
   $("generate-azure-token").onclick = async event => {
     const button = event.currentTarget;
     const generationMode = processingMode;
@@ -751,6 +766,7 @@ body{--rw:72px}body.pinned{--rw:236px}
         $("azure-token").value = result.accessToken;
       }
       $("copy-azure-token").disabled = false;
+      startAzureTokenExpiry();
     } catch (error) {
       if (processingMode !== generationMode) return;
       const message = error instanceof TypeError
@@ -783,6 +799,9 @@ body{--rw:72px}body.pinned{--rw:236px}
   };
   $("azure-token").addEventListener("input", () => {
     $("copy-azure-token").disabled = !$("azure-token").value;
+    azureTokenExpiresAt = 0;
+    if (azureTokenExpiryTimer) clearInterval(azureTokenExpiryTimer);
+    azureTokenExpiryTimer = null;
   });
   $("token").value = store.get("service-guid-bearer-token") || ""; updateTokenPill();
   $("token").addEventListener("input", () => setTokenExpired(false));
@@ -977,7 +996,19 @@ body{--rw:72px}body.pinned{--rw:236px}
   }
   let lastLevel = null;
   function refreshCreds() {
-    const rows = { bearer: life($("token").value.trim(), "Not set"), azure: life($("azure-token").value.trim(), "Not generated") };
+    const azureToken = $("azure-token").value.trim();
+    const rows = { bearer: life($("token").value.trim(), "Not set"), azure: life(azureToken, "Not generated") };
+    if (azureToken && azureTokenExpiresAt) {
+      const remaining = Math.max(0, azureTokenExpiresAt - Date.now());
+      const seconds = Math.ceil(remaining / 1000);
+      const minutesText = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const secondsText = String(seconds % 60).padStart(2, "0");
+      rows.azure = {
+        level: remaining === 0 ? "bad" : remaining < 300000 ? "warn" : "ok",
+        text: `Expires in ${minutesText}:${secondsText}`,
+        pct: remaining / (59 * 60 * 1000) * 100,
+      };
+    }
     for (const [k, v] of Object.entries(rows)) { const el = $(`life-${k}`); el.dataset.level = v.level; el.querySelector("b").textContent = v.text; el.querySelector("i").style.width = v.pct + "%"; }
     const level = rows.bearer.level === "bad" ? "bad" : rows.azure.level === "ok" && rows.bearer.level === "ok" ? "ok" : "warn";
     credBtn.querySelector(".dot").dataset.level = level;
