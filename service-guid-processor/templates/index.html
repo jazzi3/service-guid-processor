@@ -158,6 +158,10 @@ body{--rw:72px}body.pinned{--rw:236px}
 .lifebar{height:5px;border-radius:9px;background:var(--line);overflow:hidden}.lifebar i{display:block;height:100%;width:0;border-radius:9px;transition:width .6s cubic-bezier(.2,.8,.2,1),background .3s}
 .drawer #start-form{grid-template-columns:1fr;padding:0;border:0;gap:16px}.drawer .codes{min-width:0}.drawer .region-codes{white-space:normal}
 .toast{z-index:70}
+.azure-actions{display:flex;align-items:center;gap:6px}
+.azure-actions button{display:inline-flex;align-items:center;gap:7px;padding:7px 12px}.azure-actions svg{width:16px;height:16px}
+#azure-generate-quick{background:var(--primary-soft);border-color:transparent;color:var(--primary)}#azure-generate-quick:hover:not(:disabled){background:var(--primary);color:#fff}
+:root[data-theme=dark] #azure-generate-quick:hover:not(:disabled){color:#04201d}
 </style>
 </head>
 <body>
@@ -179,11 +183,12 @@ body{--rw:72px}body.pinned{--rw:236px}
 <main>
   <div class="page-head"><div><h1 id="page-title">Processor</h1><p id="page-sub">Paste rows, validate them, and send each service GUID for processing.</p></div></div>
 
-
+  
   <section class="card panel">
     <div id="processor-view">
       <div class="toolbar">
         <div class="left"><h2>Input data</h2><span id="input-count" class="muted small"></span></div>
+        <div class="azure-actions" role="group" aria-label="Azure token"><span class="muted small">Azure token</span><button type="button" id="azure-generate-quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span class="t">Generate</span></button><button type="button" id="azure-copy-quick" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span class="t">Copy</span></button></div>
         <input id="result-search" class="search" placeholder="Search any column or response (press /)">
         <div class="tools">
           <button id="start" type="submit" form="start-form" class="icon primary" data-tip="Start processing (Ctrl+Enter)" aria-label="Start processing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"></polygon></svg></button>
@@ -986,6 +991,13 @@ body{--rw:72px}body.pinned{--rw:236px}
   document.querySelectorAll(".region-option").forEach(b => b.addEventListener("click", refreshCreds));
   setInterval(refreshCreds, 5000); refreshCreds();
   if (!$("token").value.trim()) setTimeout(() => setDrawer(true), 500);   // first run: ask for the token straight away
+  // ---- Azure token quick actions on the Processor screen (they drive the originals in the drawer) ----
+  const qGen = $("azure-generate-quick"), qCopy = $("azure-copy-quick"), oGen = $("generate-azure-token"), oCopy = $("copy-azure-token");
+  const syncAzureButtons = () => { qGen.disabled = oGen.disabled; qGen.querySelector(".t").textContent = oGen.disabled ? "Generating…" : "Generate"; qCopy.disabled = oCopy.disabled; };
+  qGen.onclick = () => oGen.click(); qCopy.onclick = () => oCopy.click();
+  new MutationObserver(syncAzureButtons).observe(oGen, { attributes: true, childList: true, characterData: true, subtree: true });
+  new MutationObserver(syncAzureButtons).observe(oCopy, { attributes: true });
+  syncAzureButtons();
 </script>
 </body>
 </html>
