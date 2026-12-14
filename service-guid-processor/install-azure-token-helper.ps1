@@ -18,19 +18,55 @@ if ($Uninstall) {
     if (Test-Path $shortcutPath) {
         Remove-Item -LiteralPath $shortcutPath
     }
-    Write-Host "Removed the Azure token helper auto-start configuration."
+    Write-Host "Removed the local token helper auto-start shortcut."
     return
 }
 
-$projectDirectory = $PSScriptRoot
-$python = Join-Path $projectDirectory ".venv\Scripts\python.exe"
-if (-not (Test-Path $python)) {
-    throw "Project Python environment not found. Run run.bat once, then install this startup task."
+$helperPath = Join-Path $PSScriptRoot "azure_token_helper.py"
+if (-not (Test-Path $helperPath)) {
+    throw "Standalone helper not found: $helperPath"
+}
+if (-not (Get-Command az -ErrorAction SilentlyContinue)) {
+    throw "Azure CLI was not found. Install Azure CLI and sign in before installing the helper."
 }
 
-$runner = Join-Path $projectDirectory "run-azure-token-helper.ps1"
-if (-not (Test-Path $runner)) {
-    throw "Azure token helper supervisor not found: $runner"
+$pythonCandidates = @()
+$pythonCommand = Get-Command python.exe -ErrorAction SilentlyContinue
+if ($pythonCommand) {
+    $pythonCandidates += $pythonCommand.Source
+}
+$pythonLauncher = Get-Command py.exe -ErrorAction SilentlyContinue
+if ($pythonLauncher) {
+    $launcherPython = & $pythonLauncher.Source -3 -c "import sys; print(sys.executable)" 2>$null | Select-Object -First 1
+    if ($launcherPython) {
+        $pythonCandidates += $launcherPython.Trim()
+    }
+}
+
+$pythonPath = ""
+foreach ($candidate in ($pythonCandidates | Select-Object -Unique)) {
+    if (-not (Test-Path $candidate)) {
+        continue
+    }
+    $versionText = & $candidate -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null | Select-Object -First 1
+    if ($versionText) {
+        try {
+            if ([version]$versionText.Trim() -ge [version]"3.9") {
+                $pythonPath = $candidate
+                break
+            }
+        } catch {
+            continue
+        }
+    }
+}
+if (-not $pythonPath) {
+    throw "Python 3.9 or newer was not found. Install Python 3.9+ and try again."
+}
+
+$helperRuntime = Join-Path (Split-Path $pythonPath) "pythonw.exe"
+if (-not (Test-Path $helperRuntime)) {
+    $helperRuntime = $pythonPath
 }
 
 $oldTask = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
@@ -39,42 +75,49 @@ if ($oldTask) {
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
 }
 
-$logDirectory = Join-Path $projectDirectory "results"
-New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
-$logPath = Join-Path $logDirectory "azure-token-helper.log"
-$powershell = Join-Path $PSHOME "powershell.exe"
 if (-not (Test-Path $startupDirectory)) {
     New-Item -ItemType Directory -Path $startupDirectory -Force | Out-Null
 }
 
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = $powershell
-$shortcut.Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$runner`""
-$shortcut.WorkingDirectory = $projectDirectory
+$shortcut.TargetPath = $helperRuntime
+$shortcut.Arguments = "`"$helperPath`""
+$shortcut.WorkingDirectory = $PSScriptRoot
 $shortcut.WindowStyle = 7
-$shortcut.Description = "Starts the local Azure CLI token helper at Windows sign-in."
+$shortcut.Description = "Starts the standalone local Azure token helper at Windows sign-in."
 $shortcut.Save()
 
-Write-Host "Installed the Azure token helper startup shortcut for the current Windows user."
-Write-Host "It will start when you sign in to Windows and restart the helper if it exits."
-Write-Host "Keep this PC awake and signed in while using token generation."
-Write-Host "Startup output is logged to $logPath."
+Write-Host "Installed the standalone helper startup shortcut for the current Windows user."
+Write-Host "Copy only azure_token_helper.py and this installer to another PC."
 
 $healthy = $false
 try {
-    $health = Invoke-RestMethod -Uri "http://127.0.0.1:8000/health" -TimeoutSec 2
+    $health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/health" -TimeoutSec 2
     $healthy = $health.status -eq "ok"
 } catch {
     $healthy = $false
 }
 if (-not $healthy) {
     Start-Process `
-        -FilePath $powershell `
-        -ArgumentList $shortcut.Arguments `
-        -WorkingDirectory $projectDirectory `
+        -FilePath $helperRuntime `
+        -ArgumentList "`"$helperPath`"" `
+        -WorkingDirectory $PSScriptRoot `
         -WindowStyle Hidden | Out-Null
-    Write-Host "Started the Azure token helper."
+    for ($attempt = 0; $attempt -lt 10; $attempt++) {
+        Start-Sleep -Milliseconds 500
+        try {
+            $health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/health" -TimeoutSec 2
+            if ($health.status -eq "ok") { $healthy = $true; break }
+        } catch {
+            $healthy = $false
+        }
+    }
 } else {
-    Write-Host "The Azure token helper is already running."
+    Write-Host "The standalone helper is already running."
+}
+if ($healthy) {
+    Write-Host "The helper is responding at http://127.0.0.1:8765."
+} else {
+    Write-Warning "The helper did not start. Run azure_token_helper.py with Python to inspect the error."
 }

@@ -81,13 +81,33 @@ Configure `MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, and `MSAL_API_SCOPE` in Render and
 register the hosted app URL as an SPA redirect URI. If these settings are
 missing, token generation reports which variables must be configured.
 
-To start the local helper automatically at Windows sign-in, run
-`.\install-azure-token-helper.ps1` once from PowerShell in this project folder.
-This creates a per-user Windows Startup shortcut and starts a supervisor that
-restarts the local app if it exits. Run
-`.\install-azure-token-helper.ps1 -Uninstall` to remove the startup shortcut.
-The local app must be running to use Local processing. Startup output is written to
-`results\azure-token-helper.log`.
+The **Generate on this PC** button uses the standalone local helper, including
+when this page is open from the hosted Render site. It runs only on
+`127.0.0.1:8765`, accepts requests from this app's approved origins, and returns
+the token directly to the browser.
+
+### Copy only the local token helper to another PC
+
+The portable helper consists of just
+[azure_token_helper.py](./azure_token_helper.py) and
+[install-azure-token-helper.ps1](./install-azure-token-helper.ps1). You do not
+need to copy `app.py`, the processor UI, or the project virtual environment. On
+the other PC:
+
+1. Install Python 3 and Azure CLI, then sign in to the intended Azure account
+   with `az login`.
+2. Copy those two helper files into one folder.
+3. Run `install-azure-token-helper.ps1` from PowerShell in that folder. It
+   creates a shortcut in the current Windows user's Startup folder and starts
+   the helper at `http://127.0.0.1:8765`.
+4. Open the hosted app and click **Generate on this PC**. Keep the PC signed in
+   and running while using the helper. Use
+   `.\install-azure-token-helper.ps1 -Uninstall` to remove its Startup shortcut.
+
+The helper source contains only token-generation code, not the processor
+application. Python and Azure CLI must still be installed on the other PC.
+The helper uses the Azure CLI account on that PC; it does not transmit the
+token to the Render backend.
 
 Paste one serviceGUID per line into the page. The web app sends the same POST URL, query parameters, JSON payload, and
 `Authorization: Bearer <token>` header as the script. If the API returns

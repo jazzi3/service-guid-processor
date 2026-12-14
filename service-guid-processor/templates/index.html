@@ -160,6 +160,8 @@ body{--rw:72px}body.pinned{--rw:236px}
 .toast{z-index:70}
 .azure-actions{display:flex;align-items:center;gap:6px}
 .azure-actions button{display:inline-flex;align-items:center;gap:7px;padding:7px 12px}.azure-actions svg{width:16px;height:16px}
+.azure-local-helper{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.azure-local-helper button{padding:6px 10px}
 #azure-generate-quick{background:var(--primary-soft);border-color:transparent;color:var(--primary)}#azure-generate-quick:hover:not(:disabled){background:var(--primary);color:#fff}
 :root[data-theme=dark] #azure-generate-quick:hover:not(:disabled){color:#04201d}
 </style>
@@ -275,6 +277,10 @@ body{--rw:72px}body.pinned{--rw:236px}
             </button>
             <button type="button" id="generate-azure-token">Generate</button>
           </div>
+          <div class="azure-local-helper">
+            <button type="button" id="generate-azure-token-helper">Generate on this PC</button>
+            <span class="muted small">Requires the local token helper.</span>
+          </div>
         </div>
       </div>
       <div class="codes">
@@ -301,6 +307,7 @@ body{--rw:72px}body.pinned{--rw:236px}
   let selectedRegion = "BD";
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   const LOCAL_API_BASE = "http://127.0.0.1:8000";
+  const LOCAL_TOKEN_HELPER_URL = "http://127.0.0.1:8765";
   const isLocalPage = ["localhost", "127.0.0.1"].includes(location.hostname);
   const ONLINE_API_BASE = isLocalPage ? "https://service-guid-processor.onrender.com" : location.origin;
   let processingMode = isLocalPage ? "local" : "online";
@@ -776,6 +783,30 @@ body{--rw:72px}body.pinned{--rw:236px}
     } finally {
       button.disabled = false;
       button.textContent = "Generate";
+    }
+  };
+  $("generate-azure-token-helper").onclick = async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    button.textContent = "Generating...";
+    try {
+      const response = await fetch(`${LOCAL_TOKEN_HELPER_URL}/api/azure-token`, { method: "POST", cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Could not generate an Azure token.");
+      if (typeof data.access_token !== "string" || !data.access_token) {
+        throw new Error("The local helper response did not contain an access token.");
+      }
+      $("azure-token").value = data.access_token;
+      $("copy-azure-token").disabled = false;
+      startAzureTokenExpiry();
+    } catch (error) {
+      const message = error instanceof TypeError
+        ? "Could not reach the local token helper on this PC. Start it and allow local-network access in your browser."
+        : error instanceof Error ? error.message : "Could not generate an Azure token.";
+      showError(message);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Generate on this PC";
     }
   };
   $("toggle-azure-token").onclick = () => {
