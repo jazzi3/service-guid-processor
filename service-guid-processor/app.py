@@ -1146,6 +1146,7 @@ def download_azure_token_helper() -> Response:
     helper_files = (
         ("azure_token_helper.py", "azure_token_helper.py"),
         ("install-azure-token-helper.ps1", "install-azure-token-helper.ps1"),
+        ("install-azure-token-helper.cmd", "install-azure-token-helper.cmd"),
     )
     try:
         with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -1158,7 +1159,7 @@ def download_azure_token_helper() -> Response:
                 "Service GUID Azure Token Helper\r\n\r\n"
                 "1. Extract all files to a folder.\r\n"
                 "2. Install Python 3.9+ and Azure CLI, then sign in with `az login`.\r\n"
-                "3. Right-click install-azure-token-helper.ps1 and choose Run with PowerShell.\r\n"
+                "3. Run install-azure-token-helper.cmd.\r\n"
                 "4. The helper starts automatically when you sign in.\r\n\r\n"
                 "It listens locally at http://127.0.0.1:8765. "
                 "To remove it, run .\\install-azure-token-helper.ps1 -Uninstall.\r\n",

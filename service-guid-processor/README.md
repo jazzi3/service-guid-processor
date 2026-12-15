@@ -77,7 +77,7 @@ loopback-only `/api/azure-token` endpoint.
 The **Generate** button uses the Azure CLI account signed in on this PC through
 the local app. The optional standalone helper runs at `127.0.0.1:8765`. Users
 who need it can click **Download helper** in the Credentials panel, extract the
-ZIP, and run `install-azure-token-helper.ps1` once. The installer copies the
+ZIP, and run `install-azure-token-helper.cmd` once. The installer copies the
 helper into the user's local application data folder and starts it automatically
 at Windows sign-in.
 
@@ -85,15 +85,16 @@ at Windows sign-in.
 
 The downloadable portable helper consists of
 [azure_token_helper.py](./azure_token_helper.py),
-[install-azure-token-helper.ps1](./install-azure-token-helper.ps1), and setup
+[install-azure-token-helper.ps1](./install-azure-token-helper.ps1),
+[install-azure-token-helper.cmd](./install-azure-token-helper.cmd), and setup
 instructions. It does not include `app.py`, the processor UI, or the project
 virtual environment. On the other PC:
 
 1. Install Python 3 and Azure CLI, then sign in to the intended Azure account
    with `az login`.
 2. In the app's Credentials panel, click **Download helper** and extract the ZIP.
-3. Run `install-azure-token-helper.ps1` from PowerShell in the extracted folder.
-   It installs a persistent helper copy, creates a shortcut in the current
+3. Double-click `install-azure-token-helper.cmd` in the extracted folder. It
+   installs a persistent helper copy, creates a shortcut in the current
    Windows user's Startup folder, and starts the helper at `http://127.0.0.1:8765`.
 4. The helper starts automatically at Windows sign-in. Keep the PC signed in
    and running while using it. Use

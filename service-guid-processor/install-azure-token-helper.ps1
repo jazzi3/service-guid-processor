@@ -11,12 +11,23 @@ $shortcutPath = Join-Path $startupDirectory $shortcutName
 $installDirectory = Join-Path $env:LOCALAPPDATA "ServiceGuidProcessor\AzureTokenHelper"
 $installedHelperPath = Join-Path $installDirectory "azure_token_helper.py"
 
-if ($Uninstall) {
+function Remove-LegacyScheduledTask {
+    $getTask = Get-Command Get-ScheduledTask -ErrorAction SilentlyContinue
+    $stopTask = Get-Command Stop-ScheduledTask -ErrorAction SilentlyContinue
+    $unregisterTask = Get-Command Unregister-ScheduledTask -ErrorAction SilentlyContinue
+    if (-not ($getTask -and $stopTask -and $unregisterTask)) {
+        return
+    }
+
     $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
     if ($task) {
         Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
         Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
     }
+}
+
+if ($Uninstall) {
+    Remove-LegacyScheduledTask
     if (Test-Path $shortcutPath) {
         Remove-Item -LiteralPath $shortcutPath
     }
@@ -74,11 +85,7 @@ if (-not (Test-Path $helperRuntime)) {
     $helperRuntime = $pythonPath
 }
 
-$oldTask = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-if ($oldTask) {
-    Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
-}
+Remove-LegacyScheduledTask
 
 if (-not (Test-Path $startupDirectory)) {
     New-Item -ItemType Directory -Path $startupDirectory -Force | Out-Null
