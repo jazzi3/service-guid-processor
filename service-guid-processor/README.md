@@ -98,6 +98,7 @@ virtual environment. On the other PC:
 3. Double-click `install-azure-token-helper.cmd` in the extracted folder. It
    installs a persistent helper copy, creates a shortcut in the current
    Windows user's Startup folder, and starts the helper at `http://127.0.0.1:8765`.
+   If startup fails, the CMD window remains open and shows the startup details.
 4. The helper starts automatically at Windows sign-in. Keep the PC signed in
    and running while using it. Use
    `.\install-azure-token-helper.ps1 -Uninstall` to remove its Startup shortcut.

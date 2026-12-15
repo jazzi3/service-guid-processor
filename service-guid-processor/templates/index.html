@@ -728,7 +728,7 @@ body{--rw:72px}body.pinned{--rw:236px}
       const message = error instanceof TypeError
         ? isLocalPage
           ? "Could not reach the Azure CLI on this PC. Start the local app at http://127.0.0.1:8000, then try again."
-          : "Could not reach the local token helper. Run install-azure-token-helper.cmd on this PC, then try again."
+          : "Could not connect to the local helper. Open http://127.0.0.1:8765/health on this PC. If it will not load, rerun install-azure-token-helper.cmd and share the startup error. If it shows status ok, allow local network access for this site in your browser settings, then reload."
         : error instanceof Error ? error.message : "Could not generate Azure Token.";
       showError(message);
     } finally {

@@ -10,6 +10,8 @@ $startupDirectory = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Program
 $shortcutPath = Join-Path $startupDirectory $shortcutName
 $installDirectory = Join-Path $env:LOCALAPPDATA "ServiceGuidProcessor\AzureTokenHelper"
 $installedHelperPath = Join-Path $installDirectory "azure_token_helper.py"
+$stdoutPath = Join-Path $installDirectory "helper.stdout.log"
+$stderrPath = Join-Path $installDirectory "helper.stderr.log"
 
 function Remove-LegacyScheduledTask {
     $getTask = Get-Command Get-ScheduledTask -ErrorAction SilentlyContinue
@@ -142,12 +144,18 @@ try {
     $healthy = $false
 }
 if (-not $healthy) {
-    Start-Process `
-        -FilePath $helperRuntime `
+    foreach ($logPath in @($stdoutPath, $stderrPath)) {
+        if (Test-Path $logPath) { Remove-Item -LiteralPath $logPath -Force }
+    }
+    $helperProcess = Start-Process `
+        -FilePath $pythonPath `
         -ArgumentList "`"$installedHelperPath`"" `
         -WorkingDirectory $installDirectory `
-        -WindowStyle Hidden | Out-Null
-    for ($attempt = 0; $attempt -lt 10; $attempt++) {
+        -WindowStyle Hidden `
+        -RedirectStandardOutput $stdoutPath `
+        -RedirectStandardError $stderrPath `
+        -PassThru
+    for ($attempt = 0; $attempt -lt 20; $attempt++) {
         Start-Sleep -Milliseconds 500
         try {
             $health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/health" -TimeoutSec 2
@@ -155,6 +163,8 @@ if (-not $healthy) {
         } catch {
             $healthy = $false
         }
+        $helperProcess.Refresh()
+        if ($helperProcess.HasExited) { break }
     }
 } else {
     Write-Warning "Another helper is already running at port 8765. Restart Windows to load this installation."
@@ -162,5 +172,12 @@ if (-not $healthy) {
 if ($healthy) {
     Write-Host "The helper is responding at http://127.0.0.1:8765."
 } else {
-    Write-Warning "The helper did not start. Run azure_token_helper.py with Python to inspect the error."
+    $startupOutput = @()
+    foreach ($logPath in @($stdoutPath, $stderrPath)) {
+        if (Test-Path $logPath) {
+            $startupOutput += Get-Content -LiteralPath $logPath
+        }
+    }
+    $details = if ($startupOutput.Count) { [string]::Join([Environment]::NewLine, $startupOutput) } else { "No startup output was captured." }
+    throw "The helper did not start. Startup details:`n$details"
 }
