@@ -303,6 +303,8 @@ body{--rw:72px}body.pinned{--rw:236px}
   let selectedRegion = "BD";
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   const LOCAL_API_BASE = "http://127.0.0.1:8000";
+  const LOCAL_TOKEN_HELPER_URL = "http://127.0.0.1:8765";
+  const isLocalPage = ["localhost", "127.0.0.1"].includes(location.hostname);
   function apiUrl(path) { return `${LOCAL_API_BASE}${path}`; }
   function setProcessingRegion(region) {
     const codes = PROCESSING_REGIONS[region];
@@ -710,7 +712,9 @@ body{--rw:72px}body.pinned{--rw:236px}
     button.disabled = true;
     button.textContent = "Generating...";
     try {
-      const tokenUrl = `${LOCAL_API_BASE}/api/azure-token`;
+      const tokenUrl = isLocalPage
+        ? `${LOCAL_API_BASE}/api/azure-token`
+        : `${LOCAL_TOKEN_HELPER_URL}/api/azure-token`;
       const response = await fetch(tokenUrl, { method: "POST" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not generate Azure Token.");
@@ -722,7 +726,9 @@ body{--rw:72px}body.pinned{--rw:236px}
       startAzureTokenExpiry();
     } catch (error) {
       const message = error instanceof TypeError
-        ? "Could not reach the Azure CLI on this PC. Start the local app at http://127.0.0.1:8000, then try again."
+        ? isLocalPage
+          ? "Could not reach the Azure CLI on this PC. Start the local app at http://127.0.0.1:8000, then try again."
+          : "Could not reach the local token helper. Run install-azure-token-helper.cmd on this PC, then try again."
         : error instanceof Error ? error.message : "Could not generate Azure Token.";
       showError(message);
     } finally {

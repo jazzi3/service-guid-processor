@@ -26,6 +26,29 @@ function Remove-LegacyScheduledTask {
     }
 }
 
+function Stop-InstalledHelper {
+    $getConnections = Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue
+    $getProcessInfo = Get-Command Get-CimInstance -ErrorAction SilentlyContinue
+    if (-not ($getConnections -and $getProcessInfo)) {
+        return $false
+    }
+
+    try {
+        $listeners = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue
+        foreach ($listener in $listeners) {
+            $processInfo = Get-CimInstance Win32_Process -Filter "ProcessId = $($listener.OwningProcess)" -ErrorAction SilentlyContinue
+            if ($processInfo -and $processInfo.CommandLine -and $processInfo.CommandLine.IndexOf($installedHelperPath, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                Stop-Process -Id $listener.OwningProcess -Force -ErrorAction Stop
+                return $true
+            }
+        }
+    } catch {
+        return $false
+    }
+
+    return $false
+}
+
 if ($Uninstall) {
     Remove-LegacyScheduledTask
     if (Test-Path $shortcutPath) {
@@ -94,6 +117,10 @@ if (-not (Test-Path $installDirectory)) {
     New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
 }
 Copy-Item -LiteralPath $helperPath -Destination $installedHelperPath -Force
+$stoppedHelper = Stop-InstalledHelper
+if ($stoppedHelper) {
+    Write-Host "Stopped the previous helper so the updated version can start."
+}
 
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
@@ -130,7 +157,7 @@ if (-not $healthy) {
         }
     }
 } else {
-    Write-Host "The standalone helper is already running."
+    Write-Warning "Another helper is already running at port 8765. Restart Windows to load this installation."
 }
 if ($healthy) {
     Write-Host "The helper is responding at http://127.0.0.1:8765."

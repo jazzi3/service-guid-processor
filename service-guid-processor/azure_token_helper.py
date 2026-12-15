@@ -9,6 +9,7 @@ from typing import Any
 HOST = "127.0.0.1"
 PORT = 8765
 ALLOWED_ORIGINS = {
+    "https://service-guid-processor.onrender.com",
     "http://127.0.0.1:8000",
     "http://localhost:8000",
 }

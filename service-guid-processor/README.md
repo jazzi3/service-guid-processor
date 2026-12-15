@@ -74,9 +74,11 @@ this PC. Install Azure CLI and run `az login` in Command Prompt if needed. The
 local app must be running at `http://127.0.0.1:8000`; the button calls its
 loopback-only `/api/azure-token` endpoint.
 
-The **Generate** button uses the Azure CLI account signed in on this PC through
-the local app. The optional standalone helper runs at `127.0.0.1:8765`. Users
-who need it can click **Download helper** in the Credentials panel, extract the
+The **Generate** button uses the Azure CLI account signed in on this PC. When
+the page is opened locally, it requests a token from the local app. When the
+page is opened from Render, it requests a token directly from the standalone
+helper at `127.0.0.1:8765`; the token is returned to the browser. Users who need
+the helper can click **Download helper** in the Credentials panel, extract the
 ZIP, and run `install-azure-token-helper.cmd` once. The installer copies the
 helper into the user's local application data folder and starts it automatically
 at Windows sign-in.
