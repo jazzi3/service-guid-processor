@@ -1,12 +1,16 @@
 import asyncio
 import csv
+import hashlib
+import hmac
 import ipaddress
 import io
 import json
 import os
 import re
+import secrets
 import tempfile
 import threading
+import time
 import uuid
 import zipfile
 from datetime import date, datetime, timedelta
@@ -46,6 +50,7 @@ DELAY_SECONDS = 2
 GOOGLE_SHEETS_API_URL = "https://sheets.googleapis.com/v4"
 GOOGLE_SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 CORS_ALLOWED_ORIGINS = (
+    "https://service-guid-processor.onrender.com",
     "http://127.0.0.1:8000",
     "http://localhost:8000",
 )
@@ -66,6 +71,130 @@ SUPPORTED_PROCESSING_CODES = {
     ("U001", "D601", "D601"),
 }
 _workbook_write_lock = threading.Lock()
+_admin_state_path = os.path.join(BASE_DIR, "results", "admin-settings.json")
+_admin_state_lock = threading.RLock()
+_admin_sessions: dict[str, float] = {}
+_admin_session_ttl = 8 * 60 * 60
+_admin_password_iterations = 310_000
+
+
+def _default_admin_settings() -> dict[str, Any]:
+    return {
+        "pages": {"processor": True, "dashboard": True, "report": True},
+        "icons": {},
+        "buttons": {},
+        "freeze_all": False,
+    }
+
+
+def _password_record(password: str, salt: bytes | None = None) -> dict[str, str]:
+    salt = salt or secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt, _admin_password_iterations
+    )
+    return {"salt": salt.hex(), "hash": digest.hex()}
+
+
+def _password_matches(password: str, record: dict[str, str]) -> bool:
+    try:
+        salt = bytes.fromhex(record["salt"])
+        expected = bytes.fromhex(record["hash"])
+    except (KeyError, ValueError, TypeError):
+        return False
+    actual = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt, _admin_password_iterations
+    )
+    return hmac.compare_digest(actual, expected)
+
+
+def _persist_admin_state(state: dict[str, Any]) -> None:
+    os.makedirs(os.path.dirname(_admin_state_path), exist_ok=True)
+    temp_path = f"{_admin_state_path}.{uuid.uuid4().hex}.tmp"
+    with open(temp_path, "w", encoding="utf-8") as state_file:
+        json.dump(state, state_file, indent=2)
+    os.replace(temp_path, _admin_state_path)
+
+
+def _load_admin_state() -> dict[str, Any]:
+    with _admin_state_lock:
+        if not os.path.isfile(_admin_state_path):
+            state = {
+                "username": "admin",
+                "password": _password_record("123"),
+                "settings": _default_admin_settings(),
+            }
+            _persist_admin_state(state)
+            return state
+        try:
+            with open(_admin_state_path, encoding="utf-8") as state_file:
+                state = json.load(state_file)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=500, detail="Admin settings could not be read.") from exc
+        if not isinstance(state, dict) or not isinstance(state.get("password"), dict):
+            raise HTTPException(status_code=500, detail="Admin settings file is invalid.")
+        defaults = _default_admin_settings()
+        saved = state.get("settings")
+        if not isinstance(saved, dict):
+            saved = {}
+        merged = defaults
+        for section in ("pages", "icons", "buttons"):
+            values = saved.get(section)
+            if isinstance(values, dict):
+                merged[section].update(
+                    {str(key): value for key, value in values.items() if isinstance(value, bool)}
+                )
+        merged["freeze_all"] = bool(saved.get("freeze_all", False))
+        state["username"] = "admin"
+        state["settings"] = merged
+        return state
+
+
+def _sanitize_admin_settings(payload: Any) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Settings must be a JSON object.")
+    settings = _default_admin_settings()
+    for section in ("pages", "icons", "buttons"):
+        values = payload.get(section, {})
+        if not isinstance(values, dict):
+            raise HTTPException(status_code=400, detail=f"{section} settings must be an object.")
+        if len(values) > 500:
+            raise HTTPException(status_code=400, detail=f"Too many {section} settings.")
+        settings[section] = {
+            str(key)[:200]: value
+            for key, value in values.items()
+            if isinstance(key, str) and isinstance(value, bool)
+        }
+    freeze_all = payload.get("freeze_all", False)
+    if not isinstance(freeze_all, bool):
+        raise HTTPException(status_code=400, detail="freeze_all must be true or false.")
+    settings["freeze_all"] = freeze_all
+    return settings
+
+
+def _require_local_admin_request(request: Request) -> None:
+    client_host = request.client.host if request.client else ""
+    try:
+        is_local = ipaddress.ip_address(client_host).is_loopback
+    except ValueError:
+        is_local = False
+    if not is_local:
+        raise HTTPException(status_code=403, detail="Admin access is available only through the local app.")
+    origin = request.headers.get("origin")
+    if origin and origin not in CORS_ALLOWED_ORIGINS:
+        raise HTTPException(status_code=403, detail="This website is not allowed to manage this app.")
+
+
+def _require_admin_session(request: Request) -> str:
+    _require_local_admin_request(request)
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(status_code=401, detail="Admin login is required.")
+    with _admin_state_lock:
+        expires_at = _admin_sessions.get(token, 0)
+        if expires_at <= time.time():
+            _admin_sessions.pop(token, None)
+            raise HTTPException(status_code=401, detail="Admin session expired. Sign in again.")
+    return token
 
 # Retry up to 3 times on connection-level failures (RemoteDisconnected, reset, etc.).
 # backoff_factor=1 means waits: 0s, 2s, 4s between retries.
@@ -1138,6 +1267,84 @@ async def index() -> FileResponse:
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/ui-settings")
+def get_ui_settings() -> dict[str, Any]:
+    return _load_admin_state()["settings"]
+
+
+@app.post("/api/admin/login")
+async def admin_login(request: Request) -> dict[str, Any]:
+    _require_local_admin_request(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Login details must be valid JSON.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Login details must be a JSON object.")
+    username = str(payload.get("username", ""))
+    password = str(payload.get("password", ""))
+    state = _load_admin_state()
+    if username != state["username"] or not _password_matches(password, state["password"]):
+        raise HTTPException(status_code=401, detail="Username or password is incorrect.")
+    token = secrets.token_urlsafe(32)
+    with _admin_state_lock:
+        _admin_sessions[token] = time.time() + _admin_session_ttl
+    return {"session_token": token, "settings": state["settings"]}
+
+
+@app.get("/api/admin/settings")
+def get_admin_settings(request: Request) -> dict[str, Any]:
+    _require_admin_session(request)
+    return _load_admin_state()["settings"]
+
+
+@app.post("/api/admin/logout")
+def admin_logout(request: Request) -> dict[str, str]:
+    token = _require_admin_session(request)
+    with _admin_state_lock:
+        _admin_sessions.pop(token, None)
+    return {"status": "Signed out."}
+
+
+@app.put("/api/admin/settings")
+async def update_admin_settings(request: Request) -> dict[str, Any]:
+    _require_admin_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Settings must be valid JSON.") from exc
+    settings = _sanitize_admin_settings(payload)
+    with _admin_state_lock:
+        state = _load_admin_state()
+        state["settings"] = settings
+        _persist_admin_state(state)
+    return settings
+
+
+@app.post("/api/admin/change-password")
+async def change_admin_password(request: Request) -> dict[str, str]:
+    token = _require_admin_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Password details must be valid JSON.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Password details must be a JSON object.")
+    current_password = str(payload.get("current_password", ""))
+    new_password = str(payload.get("new_password", ""))
+    if len(new_password) < 8:
+        raise HTTPException(status_code=400, detail="New password must be at least 8 characters.")
+    with _admin_state_lock:
+        state = _load_admin_state()
+        if not _password_matches(current_password, state["password"]):
+            raise HTTPException(status_code=400, detail="Current password is incorrect.")
+        state["password"] = _password_record(new_password)
+        _persist_admin_state(state)
+        _admin_sessions.clear()
+        _admin_sessions[token] = time.time() + _admin_session_ttl
+    return {"status": "Password updated."}
 
 
 @app.get("/api/azure-token-helper/download")

@@ -181,3 +181,11 @@ fits the available width with long headers and values wrapping as needed; the
 the current local date, and changing a filter reloads the report with a loading
 indicator. **Download Excel** exports the selected date range and
 `document_number` search as an `.xlsx` workbook.
+
+### Admin control panel
+
+Click the green **Admin** control beside the Service GUID brand. The first-use
+login is `admin` / `123`; change the password from the panel after signing in.
+The new password is stored as a salted hash. Page visibility, icon visibility,
+button settings, and the freeze state are saved in the local app's ignored
+`results/admin-settings.json` file and apply again after refresh or restart.

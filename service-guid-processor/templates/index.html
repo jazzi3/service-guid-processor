@@ -160,12 +160,49 @@ body{--rw:72px}body.pinned{--rw:236px}
 .azure-local-helper button{padding:6px 10px}
 #azure-generate-quick{background:var(--primary-soft);border-color:transparent;color:var(--primary)}#azure-generate-quick:hover:not(:disabled){background:var(--primary);color:#fff}
 :root[data-theme=dark] #azure-generate-quick:hover:not(:disabled){color:#04201d}
+.brand{position:relative}
+.side:not(.open) .brand{gap:2px;padding-left:0;padding-right:0}
+.side:not(.open) .brand .logo{width:26px;height:26px}
+.admin-trigger{position:absolute;right:0;top:3px;width:27px;height:27px;padding:0;border:1px solid #36b775;background:#116b43;color:#fff;border-radius:999px;display:grid;place-items:center;z-index:2}
+.side:not(.open) .admin-trigger{position:static;width:20px;height:20px;flex:none}
+.admin-trigger:hover:not(:disabled){background:#168653;color:#fff}
+.admin-trigger i{width:8px;height:8px;border-radius:50%;background:#8df0ae;box-shadow:0 0 0 3px #ffffff22}
+.admin-trigger span{position:absolute;left:34px;font-size:11px;font-weight:700;display:none}
+.side.open .admin-trigger{width:auto;min-width:62px;padding:0 9px 0 7px;display:flex;gap:7px}
+.side.open .admin-trigger span{position:static;display:inline}
+.admin-overlay{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:#071011b8;backdrop-filter:blur(5px)}
+.admin-window{width:min(900px,100%);max-height:min(88vh,820px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0007;overflow:hidden}
+.admin-window.login-only{width:min(390px,100%)}
+.admin-header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.admin-header h2{margin:0}.admin-header .admin-live{display:inline-flex;align-items:center;gap:7px;color:var(--ok);font-size:12px;font-weight:700}
+.admin-live i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.admin-header .icon{margin-left:auto}
+.admin-body{overflow:auto;padding:18px;display:grid;gap:14px}
+.admin-login{width:min(390px,100%);margin:auto;display:grid;gap:12px}
+.admin-login p{margin:0}.admin-note{padding:10px 12px;border-radius:9px;background:var(--soft);color:var(--muted);font-size:12px}
+.admin-message{min-height:20px;margin:0;color:var(--muted);font-size:12.5px}.admin-message.error-text{color:var(--bad)!important}.admin-message.success-text{color:var(--ok)!important}
+.admin-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.admin-toolbar .grow{margin-left:auto}
+.admin-global{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.admin-global button{white-space:normal;min-height:40px}
+.admin-section{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.admin-section>h3{padding:10px 13px;background:var(--soft);font-size:13px}
+.admin-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
+.admin-check{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 12px;background:var(--surface);font-size:12.5px;color:var(--text);margin:0}
+.admin-check input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--primary)}
+.admin-check span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-freeze{display:inline-flex;align-items:center;gap:9px;padding:8px 11px;border-radius:9px;background:var(--bad-soft);color:var(--bad);font-weight:700}
+.admin-freeze input{width:16px;height:16px;margin:0;accent-color:var(--bad)}
+.admin-password{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;padding:12px;border-top:1px solid var(--line)}
+.admin-password label{min-width:0;margin:0}.admin-password input{display:block;margin-top:4px}
+.admin-locked{cursor:not-allowed!important;opacity:.48!important}
+[data-admin-icon-hidden="true"]{display:none!important}
+@media(max-width:650px){.admin-global{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-password{grid-template-columns:1fr}.admin-password button{width:100%}.admin-control-grid{grid-template-columns:1fr}.admin-toolbar .grow{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="side">
-  <div class="brand"><div class="logo">G</div><div class="lbl"><b>Service GUID</b><span>Batch processor</span></div></div>
+  <div class="brand"><div class="logo">G</div><div class="lbl"><b>Service GUID</b><span>Batch processor</span></div><button type="button" id="admin-trigger" class="admin-trigger" aria-label="Open admin control panel" title="Admin control panel"><i aria-hidden="true"></i><span>Admin</span></button></div>
   <nav class="view-tabs" aria-label="Application views"><span class="nav-ind" aria-hidden="true"></span>
     <button type="button" id="processor-tab" class="active" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Processor</span></button>
     <button type="button" id="dashboard-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Dashboard</span></button>
@@ -183,7 +220,7 @@ body{--rw:72px}body.pinned{--rw:236px}
 
   
   <section class="card panel">
-    <div id="processor-view">
+      <div id="processor-view" data-admin-page="processor">
       <div class="toolbar">
         <div class="left"><h2>Input data</h2><span id="input-count" class="muted small"></span></div>
         <div class="azure-actions" role="group" aria-label="Azure token"><span class="muted small">Azure token</span><button type="button" id="azure-generate-quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span class="t">Generate</span></button><button type="button" id="azure-copy-quick" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span class="t">Copy</span></button></div>
@@ -210,7 +247,7 @@ body{--rw:72px}body.pinned{--rw:236px}
       <div class="grid"><table><thead><tr><th>Date</th><th>serviceguid</th><th>document_number</th><th>tenant_code</th><th>route_code</th><th>document_date</th><th>failure_reason</th><th>Status</th><th>Response</th></tr></thead><tbody id="guid-rows"></tbody></table><div id="empty" class="empty"><b>No data yet</b>Paste your rows into the first Date cell.</div></div>
     </div>
 
-    <div id="dashboard-view" hidden>
+    <div id="dashboard-view" data-admin-page="dashboard" hidden>
       <div class="dashboard-heading">
         <div><h2>Failure reasons by date</h2><p>Count of each trimmed reason from the configured data source.</p></div>
         <button type="button" id="dashboard-refresh">Refresh data</button>
@@ -225,7 +262,7 @@ body{--rw:72px}body.pinned{--rw:236px}
       <div class="pivot-grid"><table id="pivot-table"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
     </div>
 
-    <div id="report-view" hidden>
+    <div id="report-view" data-admin-page="report" hidden>
       <div class="dashboard-heading">
         <div><h2>Processing report</h2><p>All spreadsheet rows for the selected date range.</p></div>
         <div class="tools"><button type="button" id="report-refresh">Refresh data</button><button type="button" id="report-download" class="primary">Download Excel</button></div>
@@ -292,9 +329,51 @@ body{--rw:72px}body.pinned{--rw:236px}
   </div>
 </aside>
 <div id="toast" class="toast"></div>
+<div id="admin-overlay" class="admin-overlay" hidden>
+  <section class="admin-window" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+    <header class="admin-header"><span class="admin-live"><i></i> Admin</span><h2 id="admin-title">Sign in</h2><button type="button" id="admin-close" class="icon" aria-label="Close admin panel">×</button></header>
+    <div class="admin-body">
+      <form id="admin-login-form" class="admin-login">
+        <p class="muted">Sign in to manage page access and application controls.</p>
+        <p class="admin-note">First login: <b>admin</b> / <b>123</b>. Change the default password after signing in.</p>
+        <div><label for="admin-username">Username</label><input id="admin-username" autocomplete="username" value="admin" required></div>
+        <div><label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" required></div>
+        <button type="submit" class="primary">Sign in</button>
+      </form>
+      <div id="admin-content" hidden>
+        <div class="admin-toolbar">
+          <label class="admin-freeze"><input id="admin-freeze-all" type="checkbox"> Freeze all app buttons</label>
+          <span class="grow"></span><button type="button" id="admin-logout">Sign out</button>
+        </div>
+        <div class="admin-global">
+          <button type="button" data-admin-global="pages-on">Enable all pages</button>
+          <button type="button" data-admin-global="pages-off">Disable all pages</button>
+          <button type="button" data-admin-global="icons-on">Show all icons</button>
+          <button type="button" data-admin-global="icons-off">Hide all icons</button>
+          <button type="button" data-admin-global="buttons-on">Enable all buttons</button>
+          <button type="button" data-admin-global="buttons-off">Disable all buttons</button>
+          <button type="button" data-admin-global="unfreeze">Unfreeze all buttons</button>
+        </div>
+        <section class="admin-section"><h3>Page visibility</h3><div id="admin-page-controls" class="admin-control-grid"></div></section>
+        <section class="admin-section"><h3>Icon visibility</h3><div id="admin-icon-controls" class="admin-control-grid"></div></section>
+        <section class="admin-section"><h3>Button management</h3><div id="admin-button-controls" class="admin-control-grid"></div></section>
+        <section class="admin-section"><h3>Change admin password</h3>
+          <form id="admin-password-form" class="admin-password">
+            <label>Current password<input id="admin-current-password" type="password" autocomplete="current-password" required></label>
+            <label>New password<input id="admin-new-password" type="password" autocomplete="new-password" minlength="8" required></label>
+            <label>Confirm password<input id="admin-confirm-password" type="password" autocomplete="new-password" minlength="8" required></label>
+            <button type="submit" class="primary">Update password</button>
+          </form>
+        </section>
+      </div>
+      <p id="admin-message" class="admin-message" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</div>
 
 <script>
   const $ = id => document.getElementById(id); let jobId = null, socket = null, toastTimer, dashboardController = null, reportController = null, dashboardLoaded = false, reportLoaded = false, tablePasteLocked = false, statusFilter = "";
+  let adminSettings = { pages: { processor: true, dashboard: true, report: true }, icons: {}, buttons: {}, freeze_all: false };
   const guidRowsByValue = new Map();
   const PROCESSING_REGIONS = {
     BD: { organization: "U002", group: "D600", source: "D600" },
@@ -329,6 +408,7 @@ body{--rw:72px}body.pinned{--rw:236px}
   function showToast(text, type = "success") { const t = $("toast"); t.textContent = text; t.className = `toast show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "toast", 3500); }
   function escapeHtml(v) { return String(v).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;" }[c])); }
   function setActiveView(view) {
+    if (adminSettings.pages[view] === false) return;
     ["processor", "dashboard", "report"].forEach(name => {
       $(`${name}-view`).hidden = name !== view;
       $(`${name}-tab`).classList.toggle("active", name === view);
@@ -876,7 +956,10 @@ body{--rw:72px}body.pinned{--rw:236px}
   document.addEventListener("keydown", event => {
     const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
     if (event.key === "/" && !typing) { event.preventDefault(); setActiveView("processor"); $("result-search").focus(); }
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !$("start").disabled) $("start-form").requestSubmit();
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !$("start").disabled) {
+      if ($("start").dataset.adminBlocked === "true") { event.preventDefault(); showToast("This button is disabled by the admin.", "warning"); }
+      else $("start-form").requestSubmit();
+    }
   });
   // ---- Auto sidebar, sliding indicator, animated view transitions ----
   const side = document.querySelector(".side"), nav = document.querySelector(".view-tabs"), ind = nav.querySelector(".nav-ind");
@@ -900,6 +983,7 @@ body{--rw:72px}body.pinned{--rw:236px}
   moveIndicator(); addEventListener("resize", moveIndicator); document.fonts?.ready.then(moveIndicator);
   const baseSetActiveView = setActiveView, VIEW_ORDER = ["processor", "dashboard", "report"]; let currentView = "processor";
   setActiveView = function (view) {
+    if (adminSettings.pages[view] === false) return;
     if (view === currentView) return baseSetActiveView(view);
     document.documentElement.style.setProperty("--dir", VIEW_ORDER.indexOf(view) > VIEW_ORDER.indexOf(currentView) ? 1 : -1);
     currentView = view;
@@ -963,6 +1047,246 @@ body{--rw:72px}body.pinned{--rw:236px}
   new MutationObserver(syncAzureButtons).observe(oGen, { attributes: true, childList: true, characterData: true, subtree: true });
   new MutationObserver(syncAzureButtons).observe(oCopy, { attributes: true });
   syncAzureButtons();
+
+  // ---- Admin control panel: authenticated controls with server-persisted settings ----
+  const adminOverlay = $("admin-overlay"), adminMessage = $("admin-message");
+  const adminSession = {
+    get() { try { return sessionStorage.getItem("sgp-admin-session") || ""; } catch { return ""; } },
+    set(value) { try { value ? sessionStorage.setItem("sgp-admin-session", value) : sessionStorage.removeItem("sgp-admin-session"); } catch {} },
+  };
+  let adminSaveTimer = null;
+  function setAdminMessage(text, level = "") {
+    adminMessage.textContent = text || "";
+    adminMessage.className = `admin-message${level ? ` ${level}-text` : ""}`;
+  }
+  async function adminRequest(path, options = {}, authorized = true) {
+    const headers = new Headers(options.headers || {});
+    if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    if (authorized) {
+      const token = adminSession.get();
+      if (!token) throw new Error("Sign in to the admin panel first.");
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    const response = await fetch(apiUrl(path), { ...options, headers, cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 404) {
+      throw new Error("This local app version does not include the admin API. Restart the updated app, then reload this page.");
+    }
+    if (!response.ok) throw new Error(data.detail || "The admin request failed.");
+    return data;
+  }
+  function collectAdminTargets() {
+    const appButtons = [...document.querySelectorAll("button")]
+      .filter(button => button.id !== "admin-trigger" && !button.closest("#admin-overlay"));
+    appButtons.forEach((button, index) => {
+      if (!button.id) button.id = `admin-app-button-${index + 1}`;
+      const key = button.id;
+      const label = button.getAttribute("aria-label") || button.title || button.dataset.tip || button.textContent.trim() || key;
+      button.dataset.adminButtonKey = key;
+      button.dataset.adminButtonLabel = label;
+      [...button.querySelectorAll("svg")].forEach((icon, iconIndex) => {
+        const iconKey = `${key}:${iconIndex + 1}`;
+        icon.dataset.adminIconKey = iconKey;
+        icon.dataset.adminIconLabel = `${label} icon${button.querySelectorAll("svg").length > 1 ? ` ${iconIndex + 1}` : ""}`;
+      });
+    });
+  }
+  collectAdminTargets();
+  function checkboxRow(labelText, checked, onChange) {
+    const label = document.createElement("label");
+    label.className = "admin-check";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = checked;
+    const text = document.createElement("span");
+    text.textContent = labelText;
+    label.append(checkbox, text);
+    checkbox.addEventListener("change", () => onChange(checkbox.checked));
+    return label;
+  }
+  function renderAdminControls() {
+    collectAdminTargets();
+    const pages = Object.entries(PAGES);
+    $("admin-page-controls").replaceChildren(...pages.map(([key, value]) => checkboxRow(
+      value[0], adminSettings.pages[key] !== false, checked => {
+        adminSettings.pages[key] = checked; applyAdminSettings(); queueAdminSave();
+      }
+    )));
+    const icons = [...document.querySelectorAll("svg[data-admin-icon-key]")];
+    $("admin-icon-controls").replaceChildren(...icons.map(icon => checkboxRow(
+      icon.dataset.adminIconLabel, adminSettings.icons[icon.dataset.adminIconKey] !== false, checked => {
+        adminSettings.icons[icon.dataset.adminIconKey] = checked; applyAdminSettings(); queueAdminSave();
+      }
+    )));
+    const buttons = [...document.querySelectorAll("button[data-admin-button-key]")];
+    $("admin-button-controls").replaceChildren(...buttons.map(button => checkboxRow(
+      button.dataset.adminButtonLabel, adminSettings.buttons[button.dataset.adminButtonKey] !== false, checked => {
+        adminSettings.buttons[button.dataset.adminButtonKey] = checked; applyAdminSettings(); queueAdminSave();
+      }
+    )));
+    $("admin-freeze-all").checked = Boolean(adminSettings.freeze_all);
+  }
+  function applyAdminSettings() {
+    document.querySelectorAll("[data-admin-page]").forEach(page => {
+      const enabled = adminSettings.pages[page.dataset.adminPage] !== false;
+      page.hidden = !enabled || page.dataset.adminPage !== currentView;
+      const tab = $(`${page.dataset.adminPage}-tab`);
+      if (tab) tab.hidden = !enabled;
+    });
+    document.querySelectorAll("svg[data-admin-icon-key]").forEach(icon => {
+      icon.dataset.adminIconHidden = String(adminSettings.icons[icon.dataset.adminIconKey] === false);
+    });
+    document.querySelectorAll("button[data-admin-button-key]").forEach(button => {
+      const blocked = Boolean(adminSettings.freeze_all) || adminSettings.buttons[button.dataset.adminButtonKey] === false;
+      button.dataset.adminBlocked = String(blocked);
+      button.classList.toggle("admin-locked", blocked);
+      button.setAttribute("aria-disabled", String(blocked));
+    });
+    if (typeof currentView !== "undefined" && adminSettings.pages[currentView] === false) {
+      const fallback = Object.keys(PAGES).find(page => adminSettings.pages[page] !== false);
+      if (fallback) setActiveView(fallback);
+    }
+    moveIndicator();
+  }
+  function queueAdminSave() {
+    clearTimeout(adminSaveTimer);
+    setAdminMessage("Saving changes…");
+    adminSaveTimer = setTimeout(async () => {
+      const snapshot = JSON.stringify(adminSettings);
+      try {
+        adminSettings = await adminRequest("/api/admin/settings", { method: "PUT", body: snapshot });
+        applyAdminSettings();
+        setAdminMessage("Changes saved.", "success");
+      } catch (error) {
+        setAdminMessage(error.message, "error");
+      }
+    }, 220);
+  }
+  function setAllAdminControls(section, value) {
+    const keys = section === "pages"
+      ? Object.keys(PAGES)
+      : section === "icons"
+        ? [...document.querySelectorAll("svg[data-admin-icon-key]")].map(icon => icon.dataset.adminIconKey)
+        : [...document.querySelectorAll("button[data-admin-button-key]")].map(button => button.dataset.adminButtonKey);
+    adminSettings[section] = Object.fromEntries(keys.map(key => [key, value]));
+    applyAdminSettings();
+    renderAdminControls();
+    queueAdminSave();
+  }
+  function showAdminDashboard(settings) {
+    adminSettings = settings;
+    document.querySelector(".admin-window").classList.remove("login-only");
+    $("admin-title").textContent = "Control panel";
+    $("admin-login-form").hidden = true;
+    $("admin-content").hidden = false;
+    renderAdminControls();
+    applyAdminSettings();
+    setAdminMessage("Settings apply to every user and are saved on this PC.");
+  }
+  async function openAdminPanel() {
+    adminOverlay.hidden = false;
+    document.querySelector(".admin-window").classList.add("login-only");
+    $("admin-login-form").hidden = false;
+    $("admin-content").hidden = true;
+    $("admin-title").textContent = "Sign in";
+    setAdminMessage("");
+    if (adminSession.get()) {
+      try {
+        showAdminDashboard(await adminRequest("/api/admin/settings"));
+        return;
+      } catch {
+        adminSession.set("");
+      }
+    }
+    setTimeout(() => $("admin-username").focus({ preventScroll: true }), 40);
+  }
+  function closeAdminPanel() { adminOverlay.hidden = true; }
+  $("admin-trigger").addEventListener("click", openAdminPanel);
+  $("admin-close").addEventListener("click", closeAdminPanel);
+  adminOverlay.addEventListener("click", event => { if (event.target === adminOverlay) closeAdminPanel(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && !adminOverlay.hidden) closeAdminPanel(); });
+  $("admin-login-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    setAdminMessage("Signing in…");
+    try {
+      const result = await adminRequest("/api/admin/login", {
+        method: "POST",
+        body: JSON.stringify({ username: $("admin-username").value.trim(), password: $("admin-password").value }),
+      }, false);
+      adminSession.set(result.session_token);
+      $("admin-password").value = "";
+      showAdminDashboard(result.settings);
+    } catch (error) {
+      setAdminMessage(error.message, "error");
+    }
+  });
+  document.querySelectorAll("[data-admin-global]").forEach(button => button.addEventListener("click", () => {
+    const action = button.dataset.adminGlobal;
+    if (action === "pages-on" || action === "pages-off") setAllAdminControls("pages", action === "pages-on");
+    if (action === "icons-on" || action === "icons-off") setAllAdminControls("icons", action === "icons-on");
+    if (action === "buttons-on" || action === "buttons-off") setAllAdminControls("buttons", action === "buttons-on");
+    if (action === "unfreeze") { adminSettings.freeze_all = false; renderAdminControls(); applyAdminSettings(); queueAdminSave(); }
+  }));
+  $("admin-freeze-all").addEventListener("change", event => {
+    adminSettings.freeze_all = event.target.checked;
+    applyAdminSettings();
+    queueAdminSave();
+  });
+  $("admin-logout").addEventListener("click", async () => {
+    try { await adminRequest("/api/admin/logout", { method: "POST" }); } catch {}
+    adminSession.set("");
+    document.querySelector(".admin-window").classList.add("login-only");
+    $("admin-login-form").hidden = false;
+    $("admin-content").hidden = true;
+    $("admin-title").textContent = "Sign in";
+    setAdminMessage("Signed out.", "success");
+  });
+  $("admin-password-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if ($("admin-new-password").value !== $("admin-confirm-password").value) {
+      setAdminMessage("New passwords do not match.", "error");
+      return;
+    }
+    try {
+      const result = await adminRequest("/api/admin/change-password", {
+        method: "POST",
+        body: JSON.stringify({ current_password: $("admin-current-password").value, new_password: $("admin-new-password").value }),
+      });
+      event.currentTarget.reset();
+      setAdminMessage(result.status, "success");
+    } catch (error) {
+      setAdminMessage(error.message, "error");
+    }
+  });
+  document.addEventListener("click", event => {
+    const button = event.target instanceof Element ? event.target.closest("button[data-admin-button-key]") : null;
+    if (button?.dataset.adminBlocked === "true") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showToast("This button is disabled by the admin.", "warning");
+    }
+  }, true);
+  document.addEventListener("submit", event => {
+    const submitter = event.submitter;
+    if (submitter?.dataset.adminBlocked === "true") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showToast("This button is disabled by the admin.", "warning");
+    }
+  }, true);
+  document.querySelectorAll("form").forEach(form => {
+    if (!form.closest("#admin-overlay")) form.addEventListener("submit", event => {
+      if (adminSettings.freeze_all) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showToast("App buttons are frozen by the admin.", "warning");
+      }
+    }, true);
+  });
+  fetch(apiUrl("/api/ui-settings"), { cache: "no-store" })
+    .then(response => response.ok ? response.json() : null)
+    .then(settings => { if (settings) { adminSettings = settings; applyAdminSettings(); } })
+    .catch(() => {});
 </script>
 </body>
 </html>
