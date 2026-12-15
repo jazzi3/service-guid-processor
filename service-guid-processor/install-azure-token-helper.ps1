@@ -10,6 +10,8 @@ $startupDirectory = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Program
 $shortcutPath = Join-Path $startupDirectory $shortcutName
 $installDirectory = Join-Path $env:LOCALAPPDATA "ServiceGuidProcessor\AzureTokenHelper"
 $installedHelperPath = Join-Path $installDirectory "azure_token_helper.py"
+$installedInstallerPath = Join-Path $installDirectory "install-azure-token-helper.ps1"
+$installedLauncherPath = Join-Path $installDirectory "install-azure-token-helper.cmd"
 $stdoutPath = Join-Path $installDirectory "helper.stdout.log"
 $stderrPath = Join-Path $installDirectory "helper.stderr.log"
 
@@ -119,6 +121,11 @@ if (-not (Test-Path $installDirectory)) {
     New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
 }
 Copy-Item -LiteralPath $helperPath -Destination $installedHelperPath -Force
+Copy-Item -LiteralPath $PSCommandPath -Destination $installedInstallerPath -Force
+$launcherSource = Join-Path $PSScriptRoot "install-azure-token-helper.cmd"
+if (Test-Path $launcherSource) {
+    Copy-Item -LiteralPath $launcherSource -Destination $installedLauncherPath -Force
+}
 $stoppedHelper = Stop-InstalledHelper
 if ($stoppedHelper) {
     Write-Host "Stopped the previous helper so the updated version can start."

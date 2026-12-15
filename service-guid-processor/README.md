@@ -80,8 +80,9 @@ page is opened from Render, it requests a token directly from the standalone
 helper at `127.0.0.1:8765`; the token is returned to the browser. Users who need
 the helper can click **Download helper** in the Credentials panel, extract the
 ZIP, and run `install-azure-token-helper.cmd` once. The installer copies the
-helper into the user's local application data folder and starts it automatically
-at Windows sign-in.
+helper and both setup scripts into the user's local application data folder,
+then starts it automatically at Windows sign-in. The extracted download folder
+can be removed after installation.
 
 ### Set up the local token helper on another PC
 
@@ -100,8 +101,8 @@ virtual environment. On the other PC:
    Windows user's Startup folder, and starts the helper at `http://127.0.0.1:8765`.
    If startup fails, the CMD window remains open and shows the startup details.
 4. The helper starts automatically at Windows sign-in. Keep the PC signed in
-   and running while using it. Use
-   `.\install-azure-token-helper.ps1 -Uninstall` to remove its Startup shortcut.
+   and running while using it. To remove it, run the copied installer with the
+   `-Uninstall` option.
 
 The helper source contains only token-generation code, not the processor
 application. Python and Azure CLI must still be installed on the other PC.
