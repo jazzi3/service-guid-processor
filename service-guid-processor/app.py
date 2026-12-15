@@ -87,6 +87,29 @@ def _default_admin_settings() -> dict[str, Any]:
     }
 
 
+def _default_allowed_users() -> list[str]:
+    return ["asad", "uzair", "raqib", "talha"]
+
+
+def _normalize_user_name(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.split())[:80]
+
+
+def _normalize_user_list(values: Any) -> list[str]:
+    if not isinstance(values, list):
+        values = _default_allowed_users()
+    users = []
+    seen = set()
+    for value in values:
+        name = _normalize_user_name(value)
+        if name and name.casefold() not in seen:
+            users.append(name)
+            seen.add(name.casefold())
+    return users
+
+
 def _password_record(password: str, salt: bytes | None = None) -> dict[str, str]:
     salt = salt or secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac(
@@ -122,6 +145,7 @@ def _load_admin_state() -> dict[str, Any]:
                 "username": "admin",
                 "password": _password_record("123"),
                 "settings": _default_admin_settings(),
+                "users": _default_allowed_users(),
             }
             _persist_admin_state(state)
             return state
@@ -146,6 +170,7 @@ def _load_admin_state() -> dict[str, Any]:
         merged["freeze_all"] = bool(saved.get("freeze_all", False))
         state["username"] = "admin"
         state["settings"] = merged
+        state["users"] = _normalize_user_list(state.get("users", _default_allowed_users()))
         return state
 
 
@@ -1276,6 +1301,36 @@ def get_ui_settings() -> dict[str, Any]:
     return _load_admin_state()["settings"]
 
 
+@app.post("/api/user/login")
+async def user_login(request: Request) -> dict[str, str]:
+    _require_local_admin_request(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Enter a valid user name.") from exc
+    name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
+    if not name:
+        raise HTTPException(status_code=400, detail="Enter your name.")
+    state = _load_admin_state()
+    user = next((item for item in state["users"] if item.casefold() == name.casefold()), None)
+    if not user:
+        raise HTTPException(status_code=401, detail="This name is not on the allowed users list.")
+    return {"username": user}
+
+
+@app.post("/api/user/validate")
+async def validate_user(request: Request) -> dict[str, Any]:
+    _require_local_admin_request(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Cached user details must be valid JSON.") from exc
+    name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
+    state = _load_admin_state()
+    user = next((item for item in state["users"] if item.casefold() == name.casefold()), None)
+    return {"valid": bool(user), "username": user or ""}
+
+
 @app.post("/api/admin/login")
 async def admin_login(request: Request) -> dict[str, Any]:
     _require_local_admin_request(request)
@@ -1300,6 +1355,50 @@ async def admin_login(request: Request) -> dict[str, Any]:
 def get_admin_settings(request: Request) -> dict[str, Any]:
     _require_admin_session(request)
     return _load_admin_state()["settings"]
+
+
+@app.get("/api/admin/users")
+def get_admin_users(request: Request) -> dict[str, list[str]]:
+    _require_admin_session(request)
+    return {"users": _load_admin_state()["users"]}
+
+
+@app.post("/api/admin/users")
+async def add_admin_user(request: Request) -> dict[str, Any]:
+    _require_admin_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="User details must be valid JSON.") from exc
+    name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
+    if not name:
+        raise HTTPException(status_code=400, detail="Enter a user name.")
+    with _admin_state_lock:
+        state = _load_admin_state()
+        if any(user.casefold() == name.casefold() for user in state["users"]):
+            raise HTTPException(status_code=409, detail="That user is already allowed.")
+        if len(state["users"]) >= 100:
+            raise HTTPException(status_code=409, detail="The allowed user list is full.")
+        state["users"].append(name)
+        _persist_admin_state(state)
+    return {"users": state["users"]}
+
+
+@app.post("/api/admin/users/remove")
+async def remove_admin_user(request: Request) -> dict[str, list[str]]:
+    _require_admin_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="User details must be valid JSON.") from exc
+    name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
+    if not name:
+        raise HTTPException(status_code=400, detail="Choose a user name to remove.")
+    with _admin_state_lock:
+        state = _load_admin_state()
+        state["users"] = [user for user in state["users"] if user.casefold() != name.casefold()]
+        _persist_admin_state(state)
+    return {"users": state["users"]}
 
 
 @app.post("/api/admin/logout")

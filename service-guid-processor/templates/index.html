@@ -181,11 +181,20 @@ body{--rw:72px}body.pinned{--rw:236px}
 .admin-body{overflow:auto;padding:18px;display:grid;gap:14px}
 .admin-login{width:min(390px,100%);margin:auto;display:grid;gap:12px}
 .admin-message{min-height:20px;margin:0;color:var(--muted);font-size:12.5px}.admin-message:empty{display:none}.admin-message.error-text{color:var(--bad)!important}.admin-message.success-text{color:var(--ok)!important}
+.user-login-overlay{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:16px;background:#071011b8;backdrop-filter:blur(5px)}
+.user-login-window{width:min(360px,100%);padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0007}
+.user-login-window h2{margin:0 0 16px;font-size:19px}
+.user-login-form{display:grid;gap:12px}.user-login-form label{margin:0}.user-login-form button{width:100%}
+.user-login-message{min-height:18px;margin:10px 0 0;color:var(--muted);font-size:12.5px}.user-login-message:empty{display:none}.user-login-message.error-text{color:var(--bad)}
+body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-events:none;opacity:.35}
 .admin-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.admin-toolbar .grow{margin-left:auto}
 .admin-global{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .admin-global button{white-space:normal;min-height:40px}
 .admin-section{border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .admin-section>h3{padding:10px 13px;background:var(--soft);font-size:13px}
+.admin-user-add{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;padding:12px}
+.admin-user-add label{margin:0}.admin-user-list{display:grid;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.admin-user-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.admin-user-row span{overflow-wrap:anywhere}
 .admin-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
 .admin-check{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 12px;background:var(--surface);font-size:12.5px;color:var(--text);margin:0}
 .admin-check input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--primary)}
@@ -199,7 +208,7 @@ body{--rw:72px}body.pinned{--rw:236px}
 @media(max-width:650px){.admin-global{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-password{grid-template-columns:1fr}.admin-password button{width:100%}.admin-control-grid{grid-template-columns:1fr}.admin-toolbar .grow{display:none}}
 </style>
 </head>
-<body>
+<body class="user-login-active">
 <div class="app">
 <aside class="side">
   <div class="brand"><div class="logo">G</div><div class="lbl"><b>Service GUID</b><span>Batch processor</span></div><button type="button" id="admin-trigger" class="admin-trigger" aria-label="Open admin control panel"><i aria-hidden="true"></i></button></div>
@@ -327,6 +336,17 @@ body{--rw:72px}body.pinned{--rw:236px}
   </div>
 </aside>
 <div id="toast" class="toast"></div>
+<div id="user-login-overlay" class="user-login-overlay">
+  <section class="user-login-window" role="dialog" aria-modal="true" aria-labelledby="user-login-title">
+    <h2 id="user-login-title">Enter your name</h2>
+    <form id="user-login-form" class="user-login-form">
+      <label for="user-login-name">Your Name</label>
+      <input id="user-login-name" name="name" placeholder="Your Name" autocomplete="name" maxlength="80" required>
+      <button type="submit" class="primary">Continue</button>
+    </form>
+    <p id="user-login-message" class="user-login-message" role="status" aria-live="polite"></p>
+  </section>
+</div>
 <div id="admin-overlay" class="admin-overlay" hidden>
   <section class="admin-window" role="dialog" aria-modal="true" aria-labelledby="admin-title">
     <header class="admin-header"><span class="admin-live"><i></i> Admin</span><h2 id="admin-title">Sign in</h2><button type="button" id="admin-close" class="icon" aria-label="Close admin panel">×</button></header>
@@ -353,6 +373,14 @@ body{--rw:72px}body.pinned{--rw:236px}
         <section class="admin-section"><h3>Page visibility</h3><div id="admin-page-controls" class="admin-control-grid"></div></section>
         <section class="admin-section"><h3>Icon visibility</h3><div id="admin-icon-controls" class="admin-control-grid"></div></section>
         <section class="admin-section"><h3>Button management</h3><div id="admin-button-controls" class="admin-control-grid"></div></section>
+        <section class="admin-section">
+          <h3>Allowed users</h3>
+          <form id="admin-user-add-form" class="admin-user-add">
+            <label for="admin-new-user">Add a user<input id="admin-new-user" maxlength="80" placeholder="Your Name" required></label>
+            <button type="submit" class="primary">Add user</button>
+          </form>
+          <div id="admin-user-list" class="admin-user-list"></div>
+        </section>
         <section class="admin-section"><h3>Change admin password</h3>
           <form id="admin-password-form" class="admin-password">
             <label>Current password<input id="admin-current-password" type="password" autocomplete="current-password" required></label>
@@ -955,6 +983,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("progress-card").style.setProperty("--okp", ok + "%"); $("progress-card").style.setProperty("--donep", done + "%");
   };
   document.addEventListener("keydown", event => {
+    if (document.body.classList.contains("user-login-active")) return;
     const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
     if (event.key === "/" && !typing) { event.preventDefault(); setActiveView("processor"); $("result-search").focus(); }
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !$("start").disabled) {
@@ -1051,6 +1080,8 @@ body{--rw:72px}body.pinned{--rw:236px}
 
   // ---- Admin control panel: authenticated controls with server-persisted settings ----
   const adminOverlay = $("admin-overlay"), adminMessage = $("admin-message");
+  const userLoginOverlay = $("user-login-overlay"), userLoginMessage = $("user-login-message");
+  document.body.classList.add("user-login-active");
   const adminSession = {
     get() { try { return sessionStorage.getItem("sgp-admin-session") || ""; } catch { return ""; } },
     set(value) { try { value ? sessionStorage.setItem("sgp-admin-session", value) : sessionStorage.removeItem("sgp-admin-session"); } catch {} },
@@ -1076,9 +1107,64 @@ body{--rw:72px}body.pinned{--rw:236px}
     if (!response.ok) throw new Error(data.detail || "The admin request failed.");
     return data;
   }
+  function setUserLoginMessage(text, isError = false) {
+    userLoginMessage.textContent = text || "";
+    userLoginMessage.classList.toggle("error-text", isError);
+  }
+  function finishUserLogin(name) {
+    store.set("sgp-user-name", name);
+    userLoginOverlay.hidden = true;
+    document.body.classList.remove("user-login-active");
+  }
+  async function initializeUserLogin() {
+    const cachedName = store.get("sgp-user-name");
+    if (cachedName) {
+      setUserLoginMessage("Checking saved access...");
+      try {
+        const response = await fetch(adminApiUrl("/api/user/validate"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: cachedName }),
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const result = await response.json();
+          if (result.valid) {
+            finishUserLogin(result.username || cachedName);
+            return;
+          }
+          store.set("sgp-user-name", "");
+          setUserLoginMessage("This name no longer has access. Enter an allowed name.", true);
+        }
+      } catch {
+        finishUserLogin(cachedName);
+        return;
+      }
+    }
+    userLoginOverlay.hidden = false;
+    document.body.classList.add("user-login-active");
+    setTimeout(() => $("user-login-name").focus({ preventScroll: true }), 60);
+  }
+  $("user-login-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    setUserLoginMessage("Checking name...");
+    try {
+      const response = await fetch(adminApiUrl("/api/user/login"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: $("user-login-name").value.trim() }),
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || "This name is not allowed.");
+      finishUserLogin(result.username);
+    } catch (error) {
+      setUserLoginMessage(error.message, true);
+    }
+  });
   function collectAdminTargets() {
     const appButtons = [...document.querySelectorAll("button")]
-      .filter(button => button.id !== "admin-trigger" && !button.closest("#admin-overlay"));
+      .filter(button => button.id !== "admin-trigger" && !button.closest("#admin-overlay") && !button.closest("#user-login-overlay"));
     appButtons.forEach((button, index) => {
       if (!button.id) button.id = `admin-app-button-${index + 1}`;
       const key = button.id;
@@ -1163,6 +1249,60 @@ body{--rw:72px}body.pinned{--rw:236px}
       }
     }, 220);
   }
+  function renderAllowedUsers(users) {
+    const list = $("admin-user-list");
+    list.replaceChildren();
+    if (!Array.isArray(users) || !users.length) {
+      list.textContent = "No allowed users.";
+      return;
+    }
+    users.forEach(name => {
+      const row = document.createElement("div");
+      row.className = "admin-user-row";
+      const label = document.createElement("span");
+      label.textContent = name;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove ${name}`);
+      remove.addEventListener("click", async () => {
+        try {
+          const result = await adminRequest("/api/admin/users/remove", {
+            method: "POST",
+            body: JSON.stringify({ name }),
+          });
+          renderAllowedUsers(result.users);
+          setAdminMessage(`Removed ${name}.`, "success");
+        } catch (error) {
+          setAdminMessage(error.message, "error");
+        }
+      });
+      row.append(label, remove);
+      list.append(row);
+    });
+  }
+  async function loadAllowedUsers() {
+    try {
+      const result = await adminRequest("/api/admin/users");
+      renderAllowedUsers(result.users);
+    } catch (error) {
+      $("admin-user-list").textContent = error.message;
+    }
+  }
+  $("admin-user-add-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    try {
+      const result = await adminRequest("/api/admin/users", {
+        method: "POST",
+        body: JSON.stringify({ name: $("admin-new-user").value.trim() }),
+      });
+      event.currentTarget.reset();
+      renderAllowedUsers(result.users);
+      setAdminMessage("User added.", "success");
+    } catch (error) {
+      setAdminMessage(error.message, "error");
+    }
+  });
   function setAllAdminControls(section, value) {
     const keys = section === "pages"
       ? Object.keys(PAGES)
@@ -1182,6 +1322,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("admin-content").hidden = false;
     renderAdminControls();
     applyAdminSettings();
+    loadAllowedUsers();
     setAdminMessage("Settings apply to every user and are saved on this PC.");
   }
   async function openAdminPanel() {
@@ -1276,7 +1417,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     }
   }, true);
   document.querySelectorAll("form").forEach(form => {
-    if (!form.closest("#admin-overlay")) form.addEventListener("submit", event => {
+    if (!form.closest("#admin-overlay") && !form.closest("#user-login-overlay")) form.addEventListener("submit", event => {
       if (adminSettings.freeze_all) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -1288,6 +1429,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     .then(response => response.ok ? response.json() : null)
     .then(settings => { if (settings) { adminSettings = settings; applyAdminSettings(); } })
     .catch(() => {});
+  initializeUserLogin();
 </script>
 </body>
 </html>

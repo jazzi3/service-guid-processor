@@ -189,3 +189,6 @@ login is `admin` / `123`; change the password from the panel after signing in.
 The new password is stored as a salted hash. Page visibility, icon visibility,
 button settings, and the freeze state are saved in the local app's ignored
 `results/admin-settings.json` file and apply again after refresh or restart.
+Allowed app users start as `asad`, `uzair`, `raqib`, and `talha`. Admins can add
+or remove names in the control panel. Each allowed name is cached in that
+browser after the first sign-in and checked again when the app opens.
