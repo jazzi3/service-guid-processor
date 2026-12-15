@@ -8,6 +8,8 @@ $taskName = "Service GUID Processor Azure Token Helper"
 $shortcutName = "Service GUID Processor Azure Token Helper.lnk"
 $startupDirectory = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup"
 $shortcutPath = Join-Path $startupDirectory $shortcutName
+$installDirectory = Join-Path $env:LOCALAPPDATA "ServiceGuidProcessor\AzureTokenHelper"
+$installedHelperPath = Join-Path $installDirectory "azure_token_helper.py"
 
 if ($Uninstall) {
     $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
@@ -18,7 +20,10 @@ if ($Uninstall) {
     if (Test-Path $shortcutPath) {
         Remove-Item -LiteralPath $shortcutPath
     }
-    Write-Host "Removed the local token helper auto-start shortcut."
+    if (Test-Path $installDirectory) {
+        Remove-Item -LiteralPath $installDirectory -Recurse -Force
+    }
+    Write-Host "Removed the local token helper and its auto-start shortcut."
     return
 }
 
@@ -78,18 +83,22 @@ if ($oldTask) {
 if (-not (Test-Path $startupDirectory)) {
     New-Item -ItemType Directory -Path $startupDirectory -Force | Out-Null
 }
+if (-not (Test-Path $installDirectory)) {
+    New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
+}
+Copy-Item -LiteralPath $helperPath -Destination $installedHelperPath -Force
 
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = $helperRuntime
-$shortcut.Arguments = "`"$helperPath`""
-$shortcut.WorkingDirectory = $PSScriptRoot
+$shortcut.Arguments = "`"$installedHelperPath`""
+$shortcut.WorkingDirectory = $installDirectory
 $shortcut.WindowStyle = 7
 $shortcut.Description = "Starts the standalone local Azure token helper at Windows sign-in."
 $shortcut.Save()
 
 Write-Host "Installed the standalone helper startup shortcut for the current Windows user."
-Write-Host "Copy only azure_token_helper.py and this installer to another PC."
+Write-Host "The helper is installed at $installDirectory."
 
 $healthy = $false
 try {
@@ -101,8 +110,8 @@ try {
 if (-not $healthy) {
     Start-Process `
         -FilePath $helperRuntime `
-        -ArgumentList "`"$helperPath`"" `
-        -WorkingDirectory $PSScriptRoot `
+        -ArgumentList "`"$installedHelperPath`"" `
+        -WorkingDirectory $installDirectory `
         -WindowStyle Hidden | Out-Null
     for ($attempt = 0; $attempt -lt 10; $attempt++) {
         Start-Sleep -Milliseconds 500

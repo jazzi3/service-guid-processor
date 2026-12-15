@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Service GUID Processor</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("sgp-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch{document.documentElement.dataset.theme="light"}</script>
-<script src="https://alcdn.msauth.net/browser/2.39.0/js/msal-browser.min.js"></script>
 <style>
 :root{--bg:#f2f5f4;--surface:#fff;--soft:#eaf0ee;--line:#d9e2df;--text:#10201f;--muted:#5b6e6b;--primary:#0f766e;--primary-h:#0b5d57;--primary-soft:#d8f0ec;--accent:#e08a14;--ok:#12803f;--ok-soft:#dcf3e4;--bad:#c42b2b;--bad-soft:#fbe4e2;--rail:#0c1a1c;--rail-t:#a9c0bc;--shadow:0 1px 2px #10201f14,0 10px 30px #10201f10;color-scheme:light;font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif}
 :root[data-theme=dark]{--bg:#0a1314;--surface:#101e20;--soft:#162729;--line:#233638;--text:#e5f0ee;--muted:#8da7a3;--primary:#2dd4bf;--primary-h:#5eead4;--primary-soft:#12403d;--accent:#f5a524;--ok:#4ade80;--ok-soft:#10361f;--bad:#f87171;--bad-soft:#3d1c1c;--rail:#071011;--shadow:0 1px 2px #0006,0 10px 30px #0004;color-scheme:dark}
@@ -124,9 +123,6 @@ body{--rw:72px}body.pinned{--rw:236px}
 .side .lbl{display:block;max-width:0;margin-left:-12px;opacity:0;white-space:nowrap;overflow:hidden;transition:max-width .32s cubic-bezier(.2,.8,.2,1),margin .32s,opacity .2s}
 .side.open .lbl{max-width:170px;margin-left:0;opacity:1;transition-delay:0s,0s,.1s}
 .side-foot button:disabled{cursor:not-allowed}
-#mode-badge svg{transition:color .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
-#mode-badge[aria-pressed=false] svg{color:#5eead4}#mode-badge[aria-pressed=true] svg{color:#f5a524}
-#mode-badge:active svg{transform:scale(.8) rotate(-12deg)}
 #pin[aria-pressed=true]{color:#5eead4}#pin[aria-pressed=true] svg{transform:rotate(-35deg)}
 /* sliding active indicator */
 .nav-ind{position:absolute;left:0;top:0;width:100%;height:var(--h,0);transform:translateY(var(--y,0));background:#2dd4bf1f;border-radius:10px;box-shadow:inset 3px 0 #2dd4bf;transition:transform .45s cubic-bezier(.34,1.36,.5,1),height .3s,width .3s;pointer-events:none}
@@ -176,7 +172,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     <button type="button" id="report-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></svg><span class="lbl">Report</span></button>
   </nav>
   <div class="side-foot">
-    <button type="button" id="cred-btn" aria-haspopup="dialog" aria-expanded="false" title="Credentials"><span class="kwrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65M18 5l3 3M15 8l2 2"/></svg><i class="dot" data-level="bad"></i></span><span class="lbl">Credentials</span></button><button type="button" id="mode-badge" aria-pressed="false" title="Switch between online and local processing"><svg id="mode-icon-online" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10a6 6 0 0 0-11.7-1.5A4.5 4.5 0 0 0 7 17.5h10.5A3.75 3.75 0 0 0 18 10z"/></svg><svg id="mode-icon-local" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl" id="mode-label">Online processing</span></button>
+    <button type="button" id="cred-btn" aria-haspopup="dialog" aria-expanded="false" title="Credentials"><span class="kwrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65M18 5l3 3M15 8l2 2"/></svg><i class="dot" data-level="bad"></i></span><span class="lbl">Credentials</span></button>
     <button type="button" id="theme-toggle" title="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="lbl">Theme</span></button>
     <button type="button" id="pin" aria-pressed="false" title="Keep the sidebar open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z"/></svg><span class="lbl">Pin sidebar</span></button>
   </div>
@@ -278,8 +274,8 @@ body{--rw:72px}body.pinned{--rw:236px}
             <button type="button" id="generate-azure-token">Generate</button>
           </div>
           <div class="azure-local-helper">
-            <button type="button" id="generate-azure-token-helper">Generate on this PC</button>
-            <span class="muted small">Requires the local token helper.</span>
+            <button type="button" id="download-azure-token-helper">Download helper</button>
+            <span class="muted small">Download and run its installer once to set it up.</span>
           </div>
         </div>
       </div>
@@ -298,7 +294,7 @@ body{--rw:72px}body.pinned{--rw:236px}
 <div id="toast" class="toast"></div>
 
 <script>
-  const $ = id => document.getElementById(id); let jobId = null, socket = null, demo = null, toastTimer, dashboardController = null, reportController = null, dashboardLoaded = false, reportLoaded = false, tablePasteLocked = false, statusFilter = "";
+  const $ = id => document.getElementById(id); let jobId = null, socket = null, toastTimer, dashboardController = null, reportController = null, dashboardLoaded = false, reportLoaded = false, tablePasteLocked = false, statusFilter = "";
   const guidRowsByValue = new Map();
   const PROCESSING_REGIONS = {
     BD: { organization: "U002", group: "D600", source: "D600" },
@@ -307,16 +303,7 @@ body{--rw:72px}body.pinned{--rw:236px}
   let selectedRegion = "BD";
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   const LOCAL_API_BASE = "http://127.0.0.1:8000";
-  const LOCAL_TOKEN_HELPER_URL = "http://127.0.0.1:8765";
-  const isLocalPage = ["localhost", "127.0.0.1"].includes(location.hostname);
-  const ONLINE_API_BASE = isLocalPage ? "https://service-guid-processor.onrender.com" : location.origin;
-  let processingMode = isLocalPage ? "local" : "online";
-  function apiUrl(path) { return `${processingMode === "local" ? LOCAL_API_BASE : ONLINE_API_BASE}${path}`; }
-  function updateProcessingMode() {
-    const localMode = processingMode === "local";
-    $("mode-label").textContent = `${localMode ? "Local" : "Online"} processing`; $("mode-icon-local").hidden = !localMode; $("mode-icon-online").hidden = localMode; $("mode-badge").title = localMode ? "Local processing (click for online)" : "Online processing (click for local)";
-    $("mode-badge").setAttribute("aria-pressed", String(localMode));
-  }
+  function apiUrl(path) { return `${LOCAL_API_BASE}${path}`; }
   function setProcessingRegion(region) {
     const codes = PROCESSING_REGIONS[region];
     if (!codes) return;
@@ -332,15 +319,6 @@ body{--rw:72px}body.pinned{--rw:236px}
     button.addEventListener("click", () => setProcessingRegion(button.dataset.region));
   });
   setProcessingRegion(selectedRegion);
-  $("mode-badge").onclick = () => {
-    processingMode = processingMode === "local" ? "online" : "local";
-    updateProcessingMode();
-    dashboardLoaded = false;
-    reportLoaded = false;
-    if (!$("dashboard-view").hidden) loadDashboard();
-    if (!$("report-view").hidden) loadReport();
-  };
-  updateProcessingMode();
   function localDateString() { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; }
   $("date-from").value = localDateString(); $("date-to").value = localDateString();
   $("report-date-from").value = localDateString(); $("report-date-to").value = localDateString();
@@ -712,27 +690,6 @@ body{--rw:72px}body.pinned{--rw:236px}
   }
 
   $("save-token").onclick = () => { const t = $("token").value.trim(); if (!t) return showError("Enter a token before saving it."); store.set("service-guid-bearer-token", t); updateTokenPill(); showToast("Token saved for future requests."); };
-  let msalConfig = null;
-  let msalApp = null;
-  let msalConfigError = "";
-  const msalConfigReady = (async () => {
-    const response = await fetch(`${ONLINE_API_BASE}/api/auth-config`, { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || "Microsoft sign-in is not configured.");
-    if (!window.msal || !data.client_id || !data.tenant_id || !data.scope) {
-      throw new Error("Microsoft sign-in configuration or the MSAL library is unavailable.");
-    }
-    msalConfig = data;
-    msalApp = new window.msal.PublicClientApplication({
-      auth: {
-        clientId: msalConfig.client_id,
-        authority: `https://login.microsoftonline.com/${encodeURIComponent(msalConfig.tenant_id)}`,
-        redirectUri: ONLINE_API_BASE,
-      },
-    });
-  })().catch(error => {
-    msalConfigError = error instanceof Error ? error.message : "Could not load Microsoft sign-in configuration.";
-  });
   let azureTokenExpiresAt = 0;
   let azureTokenExpiryTimer = null;
   const updateAzureTokenExpiry = () => {
@@ -750,32 +707,20 @@ body{--rw:72px}body.pinned{--rw:236px}
   };
   $("generate-azure-token").onclick = async event => {
     const button = event.currentTarget;
-    const generationMode = processingMode;
     button.disabled = true;
     button.textContent = "Generating...";
     try {
-      if (generationMode === "local") {
-        const tokenUrl = `${LOCAL_API_BASE}/api/azure-token`;
-        const response = await fetch(tokenUrl, { method: "POST" });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.detail || "Could not generate Azure Token.");
-        if (typeof data.access_token !== "string" || !data.access_token) {
-          throw new Error("The Azure token response did not contain an access token.");
-        }
-        $("azure-token").value = data.access_token;
-      } else {
-        await msalConfigReady;
-        if (msalConfigError || !msalConfig || !msalApp) {
-          throw new Error(msalConfigError || "Microsoft sign-in is not configured.");
-        }
-        const result = await msalApp.loginPopup({ scopes: [msalConfig.scope] });
-        if (!result.accessToken) throw new Error("Microsoft sign-in did not return an access token for the configured API scope.");
-        $("azure-token").value = result.accessToken;
+      const tokenUrl = `${LOCAL_API_BASE}/api/azure-token`;
+      const response = await fetch(tokenUrl, { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Could not generate Azure Token.");
+      if (typeof data.access_token !== "string" || !data.access_token) {
+        throw new Error("The Azure token response did not contain an access token.");
       }
+      $("azure-token").value = data.access_token;
       $("copy-azure-token").disabled = false;
       startAzureTokenExpiry();
     } catch (error) {
-      if (processingMode !== generationMode) return;
       const message = error instanceof TypeError
         ? "Could not reach the Azure CLI on this PC. Start the local app at http://127.0.0.1:8000, then try again."
         : error instanceof Error ? error.message : "Could not generate Azure Token.";
@@ -785,29 +730,8 @@ body{--rw:72px}body.pinned{--rw:236px}
       button.textContent = "Generate";
     }
   };
-  $("generate-azure-token-helper").onclick = async event => {
-    const button = event.currentTarget;
-    button.disabled = true;
-    button.textContent = "Generating...";
-    try {
-      const response = await fetch(`${LOCAL_TOKEN_HELPER_URL}/api/azure-token`, { method: "POST", cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Could not generate an Azure token.");
-      if (typeof data.access_token !== "string" || !data.access_token) {
-        throw new Error("The local helper response did not contain an access token.");
-      }
-      $("azure-token").value = data.access_token;
-      $("copy-azure-token").disabled = false;
-      startAzureTokenExpiry();
-    } catch (error) {
-      const message = error instanceof TypeError
-        ? "Could not reach the local token helper on this PC. Start it and allow local-network access in your browser."
-        : error instanceof Error ? error.message : "Could not generate an Azure token.";
-      showError(message);
-    } finally {
-      button.disabled = false;
-      button.textContent = "Generate on this PC";
-    }
+  $("download-azure-token-helper").onclick = () => {
+    window.location.href = apiUrl("/api/azure-token-helper/download");
   };
   $("toggle-azure-token").onclick = () => {
     const visible = $("azure-token").type === "password";
@@ -842,7 +766,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("show-token-icon").hidden = visible; $("hide-token-icon").hidden = !visible;
   };
   function resetForNewBatch() {
-    if (socket) socket.close(); if (demo) demo.cancelled = true; jobId = null; demo = null; statusFilter = ""; document.querySelectorAll(".stat.active").forEach(c => c.classList.remove("active"));
+    if (socket) socket.close(); jobId = null; statusFilter = ""; document.querySelectorAll(".stat.active").forEach(c => c.classList.remove("active"));
     $("progress-card").hidden = true; $("download").hidden = true; $("retry").hidden = true; $("cancel").disabled = true; $("start").disabled = false; $("completion").textContent = "";
     document.querySelectorAll("#guid-rows tr").forEach(row => { row.dataset.response = ""; row.dataset.status = ""; delete row.dataset.ok; row.querySelector(".guid-status").replaceChildren(); row.querySelector(".guid-response").replaceChildren(); });
     showError("");
@@ -876,24 +800,6 @@ body{--rw:72px}body.pinned{--rw:236px}
     filterRows();
   });
 
-  // Demo simulation for an explicit unsupported-endpoint response.
-  function runDemo(guids) {
-    const me = demo = { cancelled: false }, results = [], total = guids.length; let i = 0;
-    const st = { total, completed: 0, successful: 0, failed: 0, remaining: total, current: "", status_message: "Demo mode: simulated responses, no request was sent.", state: "processing", results };
-    const step = () => {
-      if (me.cancelled) { if (demo === me) { st.state = "cancelled"; st.current = ""; render(st, []); } return; }
-      if (i >= total) { st.state = "completed"; st.current = ""; st.status_message = "Finished"; render(st, []); return; }
-      const g = guids[i++]; st.current = g; render(st, []);
-      setTimeout(() => {
-        if (me.cancelled) return step();
-        const ok = Math.random() > .25, result = { serviceGUID: g, Status: ok ? "Success" : "Failed", Response: ok ? '{"status":"OK","message":"Processed"}' : '{"error":"Simulated failure"}' };
-        results.push(result);
-        st.completed++; ok ? st.successful++ : st.failed++; st.remaining--; render(st, [result]); step();
-      }, 450);
-    };
-    demo.state = st; step();
-  }
-
   $("start-form").onsubmit = async e => {
     e.preventDefault(); showError("");
     const processingCodes = PROCESSING_REGIONS[selectedRegion];
@@ -919,29 +825,22 @@ body{--rw:72px}body.pinned{--rw:236px}
     ]))).filter(row => row.serviceguid);
     form.append("records", JSON.stringify(records));
     form.append("organization_code", processingCodes.organization); form.append("group_code", processingCodes.group); form.append("source_code", processingCodes.source);
-    $("start").disabled = true; $("clear-table").disabled = true; $("mode-badge").disabled = true; lockFirstCell(true);
+    $("start").disabled = true; $("clear-table").disabled = true; lockFirstCell(true);
     try {
       const response = await fetch(apiUrl("/api/jobs"), { method: "POST", body: form });
-      if ([404, 405].includes(response.status)) {
-        $("mode-badge").disabled = false;
-        $("cancel").disabled = false;
-        return runDemo([...new Set(gridValues())]);
-      }
       const data = await response.json(); if (!response.ok) throw new Error(data.detail);
       connect(data.job_id);
-    } catch (err) { showError(err.message); $("start").disabled = false; $("clear-table").disabled = false; $("mode-badge").disabled = false; lockFirstCell(false); }
+    } catch (err) { showError(err.message); $("start").disabled = false; $("clear-table").disabled = false; lockFirstCell(false); }
   };
   function connect(id) {
     jobId = id; $("cancel").disabled = false;
-    $("mode-badge").disabled = true;
     const socketUrl = new URL(apiUrl(`/ws/jobs/${encodeURIComponent(id)}`));
     socketUrl.protocol = socketUrl.protocol === "https:" ? "wss:" : "ws:";
     socket = new WebSocket(socketUrl);
     socket.onmessage = event => { const data = JSON.parse(event.data); render(data); if (data.state === "completed" || data.state === "cancelled") socket.close(); };
-    socket.onclose = () => { $("mode-badge").disabled = false; };
     socket.onerror = () => showError("Live progress connection failed. Refresh to reconnect.");
   }
-  $("cancel").onclick = async () => { if (demo) { demo.cancelled = true; return; } if (jobId) await fetch(apiUrl(`/api/jobs/${jobId}/cancel`), { method: "POST" }); };
+  $("cancel").onclick = async () => { if (jobId) await fetch(apiUrl(`/api/jobs/${jobId}/cancel`), { method: "POST" }); };
   $("download").onclick = () => {
     const rows = [...$("guid-rows").rows].map(row => [...row.querySelectorAll("input")].map(input => input.value).concat(row.dataset.status || "", row.dataset.response || ""));
     const csv = [[...INPUT_FIELDS, "Status", "Response"], ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
@@ -950,7 +849,6 @@ body{--rw:72px}body.pinned{--rw:236px}
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   $("retry").onclick = async () => {
-    if (demo) { const failed = demo.state.results.filter(r => r.Status !== "Success").map(r => r.serviceGUID); $("completion").textContent = ""; $("retry").hidden = true; $("download").hidden = true; $("cancel").disabled = false; return runDemo(failed); }
     const response = await fetch(apiUrl(`/api/jobs/${jobId}/retry`), { method: "POST" }); const data = await response.json();
     if (!response.ok) return showError(data.detail);
     $("completion").textContent = ""; $("retry").hidden = true; connect(data.job_id);
@@ -1005,7 +903,6 @@ body{--rw:72px}body.pinned{--rw:236px}
   };
   // After picking a view the sidebar tucks itself away again (unless pinned).
   VIEW_ORDER.forEach(name => $(`${name}-tab`).addEventListener("click", () => wantClose(1100)));
-  $("mode-badge").addEventListener("click", () => showToast(`Switched to ${processingMode} processing.`));
   // ---- Credentials drawer: sidebar key, live token timers, status dot, auto-open ----
   const drawer = $("cred-drawer"), scrim = $("cred-scrim"), credBtn = $("cred-btn");
   const setDrawer = on => {

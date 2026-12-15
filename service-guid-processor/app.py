@@ -8,6 +8,7 @@ import re
 import tempfile
 import threading
 import uuid
+import zipfile
 from datetime import date, datetime, timedelta
 from io import BytesIO
 from typing import Any
@@ -40,15 +41,11 @@ GOOGLE_SHEET_ID = os.getenv(
 ).strip()
 GOOGLE_SHEET_NAME = os.getenv("GOOGLE_SHEET_NAME", "Failed Orders").strip()
 LOCAL_DATA_CSV_PATH = os.getenv("LOCAL_DATA_CSV_PATH", "").strip()
-MSAL_CLIENT_ID = os.getenv("MSAL_CLIENT_ID", "").strip()
-MSAL_TENANT_ID = os.getenv("MSAL_TENANT_ID", "").strip()
-MSAL_API_SCOPE = os.getenv("MSAL_API_SCOPE", "").strip()
 REQUEST_TIMEOUT = (10, 30)   # (connect_timeout, read_timeout)
 DELAY_SECONDS = 2
 GOOGLE_SHEETS_API_URL = "https://sheets.googleapis.com/v4"
 GOOGLE_SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 CORS_ALLOWED_ORIGINS = (
-    "https://service-guid-processor.onrender.com",
     "http://127.0.0.1:8000",
     "http://localhost:8000",
 )
@@ -1143,27 +1140,37 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/auth-config")
-def get_auth_config() -> dict[str, str]:
-    missing = [
-        name
-        for name, value in (
-            ("MSAL_CLIENT_ID", MSAL_CLIENT_ID),
-            ("MSAL_TENANT_ID", MSAL_TENANT_ID),
-            ("MSAL_API_SCOPE", MSAL_API_SCOPE),
-        )
-        if not value
-    ]
-    if missing:
-        raise HTTPException(
-            status_code=503,
-            detail=f"Microsoft sign-in is not configured. Set {', '.join(missing)}.",
-        )
-    return {
-        "client_id": MSAL_CLIENT_ID,
-        "tenant_id": MSAL_TENANT_ID,
-        "scope": MSAL_API_SCOPE,
-    }
+@app.get("/api/azure-token-helper/download")
+def download_azure_token_helper() -> Response:
+    package = BytesIO()
+    helper_files = (
+        ("azure_token_helper.py", "azure_token_helper.py"),
+        ("install-azure-token-helper.ps1", "install-azure-token-helper.ps1"),
+    )
+    try:
+        with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for source_name, archive_name in helper_files:
+                source_path = os.path.join(BASE_DIR, source_name)
+                with open(source_path, "rb") as source:
+                    archive.writestr(archive_name, source.read())
+            archive.writestr(
+                "README.txt",
+                "Service GUID Azure Token Helper\r\n\r\n"
+                "1. Extract all files to a folder.\r\n"
+                "2. Install Python 3.9+ and Azure CLI, then sign in with `az login`.\r\n"
+                "3. Right-click install-azure-token-helper.ps1 and choose Run with PowerShell.\r\n"
+                "4. The helper starts automatically when you sign in.\r\n\r\n"
+                "It listens locally at http://127.0.0.1:8765. "
+                "To remove it, run .\\install-azure-token-helper.ps1 -Uninstall.\r\n",
+            )
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail="Could not create the helper download package.") from exc
+
+    return Response(
+        content=package.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="service-guid-token-helper.zip"'},
+    )
 
 
 @app.post("/api/azure-token")

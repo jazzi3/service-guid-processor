@@ -14,7 +14,7 @@ It supports:
 - Automatic Google Sheets save after processing: new serviceGUIDs are appended, while existing GUID rows keep their metadata and have Status/Response refreshed
 - Failure dashboard with inclusive Date From/Date To filters and a dynamic pivot table of trimmed failure reasons, daily totals, and grand totals
 - Report view with date-filtered Google Sheets rows and an Excel workbook download
-- Azure access-token generation through the locally signed-in Azure CLI in Local processing and Microsoft sign-in in Online processing
+- Azure access-token generation through the locally signed-in Azure CLI
 
 ## Run on localhost (Windows)
 
@@ -66,73 +66,47 @@ credentials, so both flows use the same endpoint. Otherwise configure
 also be the same token used by that script; save it in the page before starting
 a job.
 
-Select **Local processing** to send API requests to the local app at
-`http://127.0.0.1:8000`; select **Online processing** to use the hosted app.
-The local app must be running for local processing. The mode control also
-routes dashboard, report, job, and progress requests.
+The application sends API, dashboard, report, job, and progress requests to
+the local app at `http://127.0.0.1:8000`. The local app must be running.
 
-In **Local processing**, **Generate** uses the Azure CLI account signed in on
+**Generate** uses the Azure CLI account signed in on
 this PC. Install Azure CLI and run `az login` in Command Prompt if needed. The
 local app must be running at `http://127.0.0.1:8000`; the button calls its
-loopback-only `/api/azure-token` endpoint even when the page is hosted on Render.
+loopback-only `/api/azure-token` endpoint.
 
-In **Online processing**, **Generate** opens Microsoft sign-in through MSAL.
-Configure `MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, and `MSAL_API_SCOPE` in Render and
-register the hosted app URL as an SPA redirect URI. If these settings are
-missing, token generation reports which variables must be configured.
+The **Generate** button uses the Azure CLI account signed in on this PC through
+the local app. The optional standalone helper runs at `127.0.0.1:8765`. Users
+who need it can click **Download helper** in the Credentials panel, extract the
+ZIP, and run `install-azure-token-helper.ps1` once. The installer copies the
+helper into the user's local application data folder and starts it automatically
+at Windows sign-in.
 
-The **Generate on this PC** button uses the standalone local helper, including
-when this page is open from the hosted Render site. It runs only on
-`127.0.0.1:8765`, accepts requests from this app's approved origins, and returns
-the token directly to the browser.
+### Set up the local token helper on another PC
 
-### Copy only the local token helper to another PC
-
-The portable helper consists of just
-[azure_token_helper.py](./azure_token_helper.py) and
-[install-azure-token-helper.ps1](./install-azure-token-helper.ps1). You do not
-need to copy `app.py`, the processor UI, or the project virtual environment. On
-the other PC:
+The downloadable portable helper consists of
+[azure_token_helper.py](./azure_token_helper.py),
+[install-azure-token-helper.ps1](./install-azure-token-helper.ps1), and setup
+instructions. It does not include `app.py`, the processor UI, or the project
+virtual environment. On the other PC:
 
 1. Install Python 3 and Azure CLI, then sign in to the intended Azure account
    with `az login`.
-2. Copy those two helper files into one folder.
-3. Run `install-azure-token-helper.ps1` from PowerShell in that folder. It
-   creates a shortcut in the current Windows user's Startup folder and starts
-   the helper at `http://127.0.0.1:8765`.
-4. Open the hosted app and click **Generate on this PC**. Keep the PC signed in
-   and running while using the helper. Use
+2. In the app's Credentials panel, click **Download helper** and extract the ZIP.
+3. Run `install-azure-token-helper.ps1` from PowerShell in the extracted folder.
+   It installs a persistent helper copy, creates a shortcut in the current
+   Windows user's Startup folder, and starts the helper at `http://127.0.0.1:8765`.
+4. The helper starts automatically at Windows sign-in. Keep the PC signed in
+   and running while using it. Use
    `.\install-azure-token-helper.ps1 -Uninstall` to remove its Startup shortcut.
 
 The helper source contains only token-generation code, not the processor
 application. Python and Azure CLI must still be installed on the other PC.
-The helper uses the Azure CLI account on that PC; it does not transmit the
-token to the Render backend.
+The helper uses the Azure CLI account on that PC.
 
 Paste one serviceGUID per line into the page. The web app sends the same POST URL, query parameters, JSON payload, and
 `Authorization: Bearer <token>` header as the script. If the API returns
 `"User is not allowed to perform this action"`, the API username/password or
 bearer token does not match the working script.
-
-## Free deployment on Render
-
-This project includes `render.yaml` for a free Render web service. Render's
-free service may sleep after inactivity, so the first request after a quiet
-period can take a little longer. Jobs are kept in memory and are lost if the
-service restarts; download results before ending a long session.
-
-1. Put this project in a GitHub repository. Do not commit `.env` or real API
-	credentials.
-2. In Render, choose **New > Blueprint** and select the GitHub repository.
-3. Confirm the service created from `render.yaml`.
-4. In the service's environment settings, set `API_URL`. Set
-	`API_USERNAME` and `API_PASSWORD` if the upstream API needs them. Configure
-	`MSAL_CLIENT_ID`, `MSAL_TENANT_ID`, and `MSAL_API_SCOPE` for online Microsoft sign-in.
-5. Deploy and open the generated `https://...onrender.com` URL.
-
-The deployed service uses the bearer token entered in the page. Render
-provides HTTPS automatically, and the app's WebSocket progress connection
-uses that secure connection automatically.
 
 ### Configure automatic Google Sheets export
 
@@ -142,8 +116,7 @@ Google Cloud project, create a service account, and grant its email address
 **Editor** access to the spreadsheet. Public link access is not a substitute
 for API authentication. Keep the service-account JSON private.
 
-Set these variables in the Render service's environment settings (or in the
-local `.env` file):
+Set these variables in the local `.env` file:
 
 - `GOOGLE_SERVICE_ACCOUNT_JSON`: the complete service-account JSON credential
 - `GOOGLE_SHEET_ID`: spreadsheet ID
@@ -172,7 +145,7 @@ are updated; the original `failure_reason` and other metadata are preserved.
 
 For local CSV testing, set `LOCAL_DATA_CSV_PATH` in the ignored `.env.local`
 file. The local CSV is used for dashboard/report reads and processing-result
-saves. Do not set this variable in Render; without it, the app uses the
+saves. Without it, the app uses the
 configured Google Sheet.
 
 Anyone-with-link editor access lets anyone with the link change the spreadsheet.
