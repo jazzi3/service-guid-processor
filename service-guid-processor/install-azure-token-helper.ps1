@@ -53,6 +53,19 @@ function Stop-InstalledHelper {
     return $false
 }
 
+function Copy-IfDifferentPath {
+    param(
+        [string]$SourcePath,
+        [string]$DestinationPath
+    )
+
+    $sourceFullPath = [System.IO.Path]::GetFullPath($SourcePath)
+    $destinationFullPath = [System.IO.Path]::GetFullPath($DestinationPath)
+    if (-not [string]::Equals($sourceFullPath, $destinationFullPath, [System.StringComparison]::OrdinalIgnoreCase)) {
+        Copy-Item -LiteralPath $sourceFullPath -Destination $destinationFullPath -Force
+    }
+}
+
 if ($Uninstall) {
     Remove-LegacyScheduledTask
     if (Test-Path $shortcutPath) {
@@ -120,11 +133,11 @@ if (-not (Test-Path $startupDirectory)) {
 if (-not (Test-Path $installDirectory)) {
     New-Item -ItemType Directory -Path $installDirectory -Force | Out-Null
 }
-Copy-Item -LiteralPath $helperPath -Destination $installedHelperPath -Force
-Copy-Item -LiteralPath $PSCommandPath -Destination $installedInstallerPath -Force
+Copy-IfDifferentPath -SourcePath $helperPath -DestinationPath $installedHelperPath
+Copy-IfDifferentPath -SourcePath $PSCommandPath -DestinationPath $installedInstallerPath
 $launcherSource = Join-Path $PSScriptRoot "install-azure-token-helper.cmd"
 if (Test-Path $launcherSource) {
-    Copy-Item -LiteralPath $launcherSource -Destination $installedLauncherPath -Force
+    Copy-IfDifferentPath -SourcePath $launcherSource -DestinationPath $installedLauncherPath
 }
 $stoppedHelper = Stop-InstalledHelper
 if ($stoppedHelper) {
