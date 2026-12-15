@@ -1291,12 +1291,13 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
   }
   $("admin-user-add-form").addEventListener("submit", async event => {
     event.preventDefault();
+    const form = event.currentTarget;
     try {
       const result = await adminRequest("/api/admin/users", {
         method: "POST",
         body: JSON.stringify({ name: $("admin-new-user").value.trim() }),
       });
-      event.currentTarget.reset();
+      form.reset();
       renderAllowedUsers(result.users);
       setAdminMessage("User added.", "success");
     } catch (error) {
@@ -1385,6 +1386,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
   });
   $("admin-password-form").addEventListener("submit", async event => {
     event.preventDefault();
+    const form = event.currentTarget;
     if ($("admin-new-password").value !== $("admin-confirm-password").value) {
       setAdminMessage("New passwords do not match.", "error");
       return;
@@ -1394,7 +1396,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
         method: "POST",
         body: JSON.stringify({ current_password: $("admin-current-password").value, new_password: $("admin-new-password").value }),
       });
-      event.currentTarget.reset();
+      form.reset();
       setAdminMessage(result.status, "success");
     } catch (error) {
       setAdminMessage(error.message, "error");
