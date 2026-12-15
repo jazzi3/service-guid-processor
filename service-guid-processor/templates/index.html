@@ -731,7 +731,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     }
   };
   $("download-azure-token-helper").onclick = () => {
-    window.location.href = apiUrl("/api/azure-token-helper/download");
+    window.location.href = new URL("/api/azure-token-helper/download", window.location.origin).href;
   };
   $("toggle-azure-token").onclick = () => {
     const visible = $("azure-token").type === "password";
