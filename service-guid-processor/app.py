@@ -177,8 +177,10 @@ def _require_local_admin_request(request: Request) -> None:
         is_local = ipaddress.ip_address(client_host).is_loopback
     except ValueError:
         is_local = False
-    if not is_local:
-        raise HTTPException(status_code=403, detail="Admin access is available only through the local app.")
+    request_host = request.headers.get("host", "").partition(":")[0].rstrip(".").lower()
+    is_hosted_app_request = request_host == "service-guid-processor.onrender.com"
+    if not is_local and not is_hosted_app_request:
+        raise HTTPException(status_code=403, detail="Admin access is available only through the application.")
     origin = request.headers.get("origin")
     if origin and origin not in CORS_ALLOWED_ORIGINS:
         raise HTTPException(status_code=403, detail="This website is not allowed to manage this app.")

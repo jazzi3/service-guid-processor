@@ -383,6 +383,7 @@ body{--rw:72px}body.pinned{--rw:236px}
   const LOCAL_TOKEN_HELPER_URL = "http://127.0.0.1:8765";
   const isLocalPage = ["localhost", "127.0.0.1"].includes(location.hostname);
   function apiUrl(path) { return `${LOCAL_API_BASE}${path}`; }
+  function adminApiUrl(path) { return `${location.origin}${path}`; }
   function setProcessingRegion(region) {
     const codes = PROCESSING_REGIONS[region];
     if (!codes) return;
@@ -1065,10 +1066,10 @@ body{--rw:72px}body.pinned{--rw:236px}
       if (!token) throw new Error("Sign in to the admin panel first.");
       headers.set("Authorization", `Bearer ${token}`);
     }
-    const response = await fetch(apiUrl(path), { ...options, headers, cache: "no-store" });
+    const response = await fetch(adminApiUrl(path), { ...options, headers, cache: "no-store" });
     const data = await response.json().catch(() => ({}));
     if (response.status === 404) {
-      throw new Error("This local app version does not include the admin API. Restart the updated app, then reload this page.");
+      throw new Error("The server serving this page does not include the admin API yet. Refresh after the latest deployment completes.");
     }
     if (!response.ok) throw new Error(data.detail || "The admin request failed.");
     return data;
@@ -1281,7 +1282,7 @@ body{--rw:72px}body.pinned{--rw:236px}
       }
     }, true);
   });
-  fetch(apiUrl("/api/ui-settings"), { cache: "no-store" })
+  fetch(adminApiUrl("/api/ui-settings"), { cache: "no-store" })
     .then(response => response.ok ? response.json() : null)
     .then(settings => { if (settings) { adminSettings = settings; applyAdminSettings(); } })
     .catch(() => {});
