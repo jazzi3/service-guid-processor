@@ -33,6 +33,7 @@ def get_azure_access_token() -> str:
             text=True,
             timeout=30,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except subprocess.TimeoutExpired as exc:
         raise TokenGenerationError(504, "Azure CLI token generation timed out.") from exc
