@@ -8,7 +8,6 @@ import json
 import os
 import re
 import secrets
-import socket
 import tempfile
 import threading
 import time
@@ -73,10 +72,7 @@ SUPPORTED_PROCESSING_CODES = {
 }
 _workbook_write_lock = threading.Lock()
 _admin_state_path = os.path.join(BASE_DIR, "results", "admin-settings.json")
-_known_system_users_path = os.path.join(BASE_DIR, "results", "known-system-users.json")
 _admin_state_lock = threading.RLock()
-_known_system_users_lock = threading.RLock()
-_max_system_users = 6
 _admin_sessions: dict[str, float] = {}
 _admin_session_ttl = 8 * 60 * 60
 _admin_password_iterations = 310_000
@@ -89,56 +85,6 @@ def _default_admin_settings() -> dict[str, Any]:
         "buttons": {},
         "freeze_all": False,
     }
-
-
-def _pc_name() -> str:
-    return (os.environ.get("COMPUTERNAME") or socket.gethostname()).strip()[:120] or "Unknown PC"
-
-
-def _default_system_user_state() -> dict[str, Any]:
-    return {"generation": 0, "registry_id": uuid.uuid4().hex, "names": []}
-
-
-def _load_known_system_users() -> dict[str, Any]:
-    with _known_system_users_lock:
-        if not os.path.isfile(_known_system_users_path):
-            state = _default_system_user_state()
-            _save_known_system_users(state)
-            return state
-        try:
-            with open(_known_system_users_path, encoding="utf-8") as users_file:
-                state = json.load(users_file)
-        except (OSError, json.JSONDecodeError) as exc:
-            raise HTTPException(status_code=500, detail="The user name list could not be read.") from exc
-        if not isinstance(state, dict) or not isinstance(state.get("names"), list):
-            raise HTTPException(status_code=500, detail="The user name list is invalid.")
-        generation = state.get("generation", 0)
-        if not isinstance(generation, int) or generation < 0:
-            generation = 0
-        registry_id = state.get("registry_id")
-        if not isinstance(registry_id, str) or not registry_id:
-            registry_id = uuid.uuid4().hex
-        names = []
-        seen = set()
-        for value in state["names"]:
-            if not isinstance(value, str):
-                continue
-            name = " ".join(value.split())[:120]
-            if name and name.casefold() not in seen and len(names) < _max_system_users:
-                seen.add(name.casefold())
-                names.append(name)
-        normalized = {"generation": generation, "registry_id": registry_id, "names": names}
-        if normalized != state:
-            _save_known_system_users(normalized)
-        return normalized
-
-
-def _save_known_system_users(state: dict[str, Any]) -> None:
-    os.makedirs(os.path.dirname(_known_system_users_path), exist_ok=True)
-    temp_path = f"{_known_system_users_path}.{uuid.uuid4().hex}.tmp"
-    with open(temp_path, "w", encoding="utf-8") as users_file:
-        json.dump(state, users_file, indent=2, ensure_ascii=False)
-    os.replace(temp_path, _known_system_users_path)
 
 
 def _password_record(password: str, salt: bytes | None = None) -> dict[str, str]:
@@ -1330,55 +1276,6 @@ def get_ui_settings() -> dict[str, Any]:
     return _load_admin_state()["settings"]
 
 
-@app.get("/api/system-name")
-def get_system_name(request: Request) -> dict[str, str]:
-    _require_local_admin_request(request)
-    return {"name": _pc_name()}
-
-
-@app.get("/api/usage/system-user-status")
-def get_system_user_status(request: Request) -> dict[str, Any]:
-    _require_local_admin_request(request)
-    state = _load_known_system_users()
-    return {
-        "generation": state["generation"],
-        "registry_id": state["registry_id"],
-        "count": len(state["names"]),
-        "capacity": _max_system_users,
-    }
-
-
-@app.post("/api/usage/system-user")
-async def register_system_user(request: Request) -> dict[str, str]:
-    _require_local_admin_request(request)
-    try:
-        payload = await request.json()
-    except (ValueError, json.JSONDecodeError) as exc:
-        raise HTTPException(status_code=400, detail="User name must be valid JSON.") from exc
-    if not isinstance(payload, dict) or not isinstance(payload.get("name"), str):
-        raise HTTPException(status_code=400, detail="A PC name is required.")
-    name = " ".join(payload["name"].split())[:120]
-    if not name:
-        raise HTTPException(status_code=400, detail="A PC name is required.")
-    generation = payload.get("generation")
-    if not isinstance(generation, int) or isinstance(generation, bool):
-        raise HTTPException(status_code=400, detail="A valid collection generation is required.")
-    registry_id = payload.get("registry_id")
-    if not isinstance(registry_id, str) or not registry_id:
-        raise HTTPException(status_code=400, detail="A valid collection identifier is required.")
-    with _known_system_users_lock:
-        state = _load_known_system_users()
-        if generation != state["generation"] or registry_id != state["registry_id"]:
-            raise HTTPException(status_code=409, detail="The PC name list was cleared. Reload the page to start the new list.")
-        if name.casefold() in {existing.casefold() for existing in state["names"]}:
-            return {"status": "Name already recorded."}
-        if len(state["names"]) >= _max_system_users:
-            raise HTTPException(status_code=409, detail="The six-name list is full.")
-        state["names"].append(name)
-        _save_known_system_users(state)
-    return {"status": "Name saved."}
-
-
 @app.post("/api/admin/login")
 async def admin_login(request: Request) -> dict[str, Any]:
     _require_local_admin_request(request)
@@ -1403,32 +1300,6 @@ async def admin_login(request: Request) -> dict[str, Any]:
 def get_admin_settings(request: Request) -> dict[str, Any]:
     _require_admin_session(request)
     return _load_admin_state()["settings"]
-
-
-@app.get("/api/admin/system-users")
-def get_admin_system_users(request: Request) -> dict[str, Any]:
-    _require_admin_session(request)
-    state = _load_known_system_users()
-    return {
-        "names": state["names"],
-        "generation": state["generation"],
-        "count": len(state["names"]),
-        "capacity": _max_system_users,
-    }
-
-
-@app.delete("/api/admin/system-users")
-def clear_admin_system_users(request: Request) -> dict[str, Any]:
-    _require_admin_session(request)
-    with _known_system_users_lock:
-        state = _load_known_system_users()
-        state = {
-            "generation": state["generation"] + 1,
-            "registry_id": state["registry_id"],
-            "names": [],
-        }
-        _save_known_system_users(state)
-    return {"status": "The PC name list was cleared.", "generation": state["generation"]}
 
 
 @app.post("/api/admin/logout")

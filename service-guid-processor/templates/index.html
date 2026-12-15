@@ -186,11 +186,6 @@ body{--rw:72px}body.pinned{--rw:236px}
 .admin-global button{white-space:normal;min-height:40px}
 .admin-section{border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .admin-section>h3{padding:10px 13px;background:var(--soft);font-size:13px}
-.admin-user-list{display:flex;flex-wrap:wrap;gap:8px;padding:12px;min-height:38px}
-.admin-user-chip{padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft);font-size:12.5px}
-.admin-users-head{display:flex;align-items:center;gap:10px;padding:0 12px 0 13px;background:var(--soft)}
-.admin-users-head h3{margin:0;padding:10px 0;font-size:13px}
-.admin-users-head .grow{margin-left:auto}
 .admin-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
 .admin-check{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 12px;background:var(--surface);font-size:12.5px;color:var(--text);margin:0}
 .admin-check input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--primary)}
@@ -358,10 +353,6 @@ body{--rw:72px}body.pinned{--rw:236px}
         <section class="admin-section"><h3>Page visibility</h3><div id="admin-page-controls" class="admin-control-grid"></div></section>
         <section class="admin-section"><h3>Icon visibility</h3><div id="admin-icon-controls" class="admin-control-grid"></div></section>
         <section class="admin-section"><h3>Button management</h3><div id="admin-button-controls" class="admin-control-grid"></div></section>
-        <section class="admin-section">
-          <div class="admin-users-head"><h3>PC names</h3><span id="admin-system-user-count" class="muted small">0 / 6</span><span class="grow"></span><button type="button" id="admin-clear-system-users">Clear</button></div>
-          <div id="admin-system-users" class="admin-user-list" aria-live="polite">No PC names recorded yet.</div>
-        </section>
         <section class="admin-section"><h3>Change admin password</h3>
           <form id="admin-password-form" class="admin-password">
             <label>Current password<input id="admin-current-password" type="password" autocomplete="current-password" required></label>
@@ -1172,73 +1163,6 @@ body{--rw:72px}body.pinned{--rw:236px}
       }
     }, 220);
   }
-  function renderSystemNames(result) {
-    const list = $("admin-system-users");
-    const names = Array.isArray(result.names) ? result.names : [];
-    list.replaceChildren(...names.map(name => {
-      const chip = document.createElement("span");
-      chip.className = "admin-user-chip";
-      chip.textContent = name;
-      return chip;
-    }));
-    if (!names.length) list.textContent = "No PC names recorded yet.";
-    $("admin-system-user-count").textContent = `${result.count || 0} / ${result.capacity || 6}`;
-    $("admin-clear-system-users").disabled = names.length === 0;
-  }
-  async function loadSystemNames() {
-    try {
-      const result = await adminRequest("/api/admin/system-users");
-      renderSystemNames(result);
-    } catch {
-      $("admin-system-users").textContent = "Names could not be loaded.";
-    }
-  }
-  function getCookie(name) {
-    const prefix = `${name}=`;
-    const entry = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
-    return entry ? decodeURIComponent(entry.slice(prefix.length)) : "";
-  }
-  function setCookie(name, value) {
-    const secure = location.protocol === "https:" ? "; Secure" : "";
-    document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
-  }
-  async function registerCurrentPcName() {
-    try {
-      const [pcResponse, statusResponse] = await Promise.all([
-        fetch(apiUrl("/api/system-name"), { cache: "no-store" }),
-        fetch(adminApiUrl("/api/usage/system-user-status"), { cache: "no-store" }),
-      ]);
-      if (!pcResponse.ok || !statusResponse.ok) return;
-      const pc = await pcResponse.json();
-      const status = await statusResponse.json();
-      const name = typeof pc.name === "string" ? pc.name.trim() : "";
-      if (!name) return;
-      if (getCookie("sgp-pc-name") === name
-          && Number(getCookie("sgp-pc-generation")) === status.generation
-          && getCookie("sgp-pc-registry") === status.registry_id) return;
-      const response = await fetch(adminApiUrl("/api/usage/system-user"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, generation: status.generation, registry_id: status.registry_id }),
-        keepalive: true,
-      });
-      if (response.ok || response.status === 409) {
-        setCookie("sgp-pc-name", name);
-        setCookie("sgp-pc-generation", String(status.generation));
-        setCookie("sgp-pc-registry", status.registry_id);
-      }
-      if (!$("admin-overlay").hidden && !$("admin-content").hidden) loadSystemNames();
-    } catch {}
-  }
-  $("admin-clear-system-users").addEventListener("click", async () => {
-    try {
-      const result = await adminRequest("/api/admin/system-users", { method: "DELETE" });
-      renderSystemNames({ names: [], count: 0, capacity: 6 });
-      setAdminMessage(result.status, "success");
-    } catch (error) {
-      setAdminMessage(error.message, "error");
-    }
-  });
   function setAllAdminControls(section, value) {
     const keys = section === "pages"
       ? Object.keys(PAGES)
@@ -1258,8 +1182,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("admin-content").hidden = false;
     renderAdminControls();
     applyAdminSettings();
-    loadSystemNames();
-    setAdminMessage("Settings apply to every user and are saved by the app.");
+    setAdminMessage("Settings apply to every user and are saved on this PC.");
   }
   async function openAdminPanel() {
     adminOverlay.hidden = false;
@@ -1365,7 +1288,6 @@ body{--rw:72px}body.pinned{--rw:236px}
     .then(response => response.ok ? response.json() : null)
     .then(settings => { if (settings) { adminSettings = settings; applyAdminSettings(); } })
     .catch(() => {});
-  registerCurrentPcName();
 </script>
 </body>
 </html>
