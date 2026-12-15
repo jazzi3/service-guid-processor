@@ -216,7 +216,7 @@ body{--rw:72px}body.pinned{--rw:236px}
 </aside>
 
 <main>
-  <div class="page-head"><div><h1 id="page-title">Processor</h1><p id="page-sub">Paste rows, validate them, and send each service GUID for processing.</p></div></div>
+  <div class="page-head"><div><h1 id="page-title">Processor</h1></div></div>
 
   
   <section class="card panel">
@@ -312,7 +312,6 @@ body{--rw:72px}body.pinned{--rw:236px}
           </div>
           <div class="azure-local-helper">
             <button type="button" id="download-azure-token-helper">Download helper</button>
-            <span class="muted small">Download and run its installer once to set it up.</span>
           </div>
         </div>
       </div>
@@ -325,7 +324,6 @@ body{--rw:72px}body.pinned{--rw:236px}
         <p id="region-codes" class="region-codes" aria-live="polite">Organization U002 · Group D600 · Source D600</p>
       </div>
     </form>
-    <p class="muted small" style="margin:0">Press Esc to close. This panel opens by itself when a token is missing or expires.</p>
   </div>
 </aside>
 <div id="toast" class="toast"></div>
@@ -941,7 +939,11 @@ body{--rw:72px}body.pinned{--rw:236px}
 
   // ---- Template extras (UI only; processing logic above is unchanged) ----
   const PAGES = { processor: ["Processor", "Paste rows, validate them, and send each service GUID for processing."], dashboard: ["Dashboard", "See which failure reasons occur on which dates."], report: ["Report", "Browse, filter, and export every processed record."] };
-  Object.keys(PAGES).forEach(name => $(`${name}-tab`).addEventListener("click", () => { $("page-title").textContent = PAGES[name][0]; $("page-sub").textContent = PAGES[name][1]; }));
+  Object.keys(PAGES).forEach(name => $(`${name}-tab`).addEventListener("click", () => {
+    $("page-title").textContent = PAGES[name][0];
+    const pageSub = $("page-sub");
+    if (pageSub) pageSub.textContent = PAGES[name][1];
+  }));
   const syncThemeButton = () => $("theme-toggle").querySelector(".lbl").textContent = document.documentElement.dataset.theme === "dark" ? "Light theme" : "Dark theme";
   $("theme-toggle").onclick = () => { const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; store.set("sgp-theme", next); syncThemeButton(); };
   syncThemeButton();
