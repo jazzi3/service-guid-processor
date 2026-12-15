@@ -96,13 +96,15 @@ def _pc_name() -> str:
 
 
 def _default_system_user_state() -> dict[str, Any]:
-    return {"generation": 0, "names": []}
+    return {"generation": 0, "registry_id": uuid.uuid4().hex, "names": []}
 
 
 def _load_known_system_users() -> dict[str, Any]:
     with _known_system_users_lock:
         if not os.path.isfile(_known_system_users_path):
-            return _default_system_user_state()
+            state = _default_system_user_state()
+            _save_known_system_users(state)
+            return state
         try:
             with open(_known_system_users_path, encoding="utf-8") as users_file:
                 state = json.load(users_file)
@@ -113,6 +115,9 @@ def _load_known_system_users() -> dict[str, Any]:
         generation = state.get("generation", 0)
         if not isinstance(generation, int) or generation < 0:
             generation = 0
+        registry_id = state.get("registry_id")
+        if not isinstance(registry_id, str) or not registry_id:
+            registry_id = uuid.uuid4().hex
         names = []
         seen = set()
         for value in state["names"]:
@@ -122,7 +127,10 @@ def _load_known_system_users() -> dict[str, Any]:
             if name and name.casefold() not in seen and len(names) < _max_system_users:
                 seen.add(name.casefold())
                 names.append(name)
-        return {"generation": generation, "names": names}
+        normalized = {"generation": generation, "registry_id": registry_id, "names": names}
+        if normalized != state:
+            _save_known_system_users(normalized)
+        return normalized
 
 
 def _save_known_system_users(state: dict[str, Any]) -> None:
@@ -1334,6 +1342,7 @@ def get_system_user_status(request: Request) -> dict[str, Any]:
     state = _load_known_system_users()
     return {
         "generation": state["generation"],
+        "registry_id": state["registry_id"],
         "count": len(state["names"]),
         "capacity": _max_system_users,
     }
@@ -1354,9 +1363,12 @@ async def register_system_user(request: Request) -> dict[str, str]:
     generation = payload.get("generation")
     if not isinstance(generation, int) or isinstance(generation, bool):
         raise HTTPException(status_code=400, detail="A valid collection generation is required.")
+    registry_id = payload.get("registry_id")
+    if not isinstance(registry_id, str) or not registry_id:
+        raise HTTPException(status_code=400, detail="A valid collection identifier is required.")
     with _known_system_users_lock:
         state = _load_known_system_users()
-        if generation != state["generation"]:
+        if generation != state["generation"] or registry_id != state["registry_id"]:
             raise HTTPException(status_code=409, detail="The PC name list was cleared. Reload the page to start the new list.")
         if name.casefold() in {existing.casefold() for existing in state["names"]}:
             return {"status": "Name already recorded."}
@@ -1410,7 +1422,11 @@ def clear_admin_system_users(request: Request) -> dict[str, Any]:
     _require_admin_session(request)
     with _known_system_users_lock:
         state = _load_known_system_users()
-        state = {"generation": state["generation"] + 1, "names": []}
+        state = {
+            "generation": state["generation"] + 1,
+            "registry_id": state["registry_id"],
+            "names": [],
+        }
         _save_known_system_users(state)
     return {"status": "The PC name list was cleared.", "generation": state["generation"]}
 
