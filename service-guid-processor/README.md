@@ -189,3 +189,8 @@ login is `admin` / `123`; change the password from the panel after signing in.
 The new password is stored as a salted hash. Page visibility, icon visibility,
 button settings, and the freeze state are saved in the local app's ignored
 `results/admin-settings.json` file and apply again after refresh or restart.
+The panel also lists up to six unique PC names. On a first visit, the page reads
+the PC hostname from the local app, remembers it in a browser cookie, and saves
+the name in `results/known-system-users.json`. Repeated names are ignored. The
+admin can clear the list to start a new collection; no timestamps or activity
+history are stored.
