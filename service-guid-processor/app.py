@@ -83,7 +83,9 @@ def _default_admin_settings() -> dict[str, Any]:
         "pages": {"processor": True, "dashboard": True, "report": True},
         "icons": {},
         "buttons": {},
+        "hidden": {},
         "freeze_all": False,
+        "maintenance": {"on": False, "message": "Processing is paused for maintenance."},
     }
 
 
@@ -161,13 +163,19 @@ def _load_admin_state() -> dict[str, Any]:
         if not isinstance(saved, dict):
             saved = {}
         merged = defaults
-        for section in ("pages", "icons", "buttons"):
+        for section in ("pages", "icons", "buttons", "hidden"):
             values = saved.get(section)
             if isinstance(values, dict):
                 merged[section].update(
                     {str(key): value for key, value in values.items() if isinstance(value, bool)}
                 )
         merged["freeze_all"] = bool(saved.get("freeze_all", False))
+        maintenance = saved.get("maintenance")
+        if isinstance(maintenance, dict):
+            merged["maintenance"] = {
+                "on": maintenance.get("on") is True,
+                "message": str(maintenance.get("message", merged["maintenance"]["message"]))[:500],
+            }
         state["username"] = "admin"
         state["settings"] = merged
         state["users"] = _normalize_user_list(state.get("users", _default_allowed_users()))
@@ -178,7 +186,7 @@ def _sanitize_admin_settings(payload: Any) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Settings must be a JSON object.")
     settings = _default_admin_settings()
-    for section in ("pages", "icons", "buttons"):
+    for section in ("pages", "icons", "buttons", "hidden"):
         values = payload.get(section, {})
         if not isinstance(values, dict):
             raise HTTPException(status_code=400, detail=f"{section} settings must be an object.")
@@ -193,6 +201,14 @@ def _sanitize_admin_settings(payload: Any) -> dict[str, Any]:
     if not isinstance(freeze_all, bool):
         raise HTTPException(status_code=400, detail="freeze_all must be true or false.")
     settings["freeze_all"] = freeze_all
+    maintenance = payload.get("maintenance", {})
+    if not isinstance(maintenance, dict):
+        raise HTTPException(status_code=400, detail="maintenance settings must be an object.")
+    maintenance_on = maintenance.get("on", False)
+    maintenance_message = maintenance.get("message", settings["maintenance"]["message"])
+    if not isinstance(maintenance_on, bool) or not isinstance(maintenance_message, str):
+        raise HTTPException(status_code=400, detail="maintenance settings are invalid.")
+    settings["maintenance"] = {"on": maintenance_on, "message": maintenance_message[:500]}
     return settings
 
 
@@ -428,17 +444,19 @@ def _build_failure_pivot(
             'The worksheet must contain a "Reason" or "failure_reason" column.'
         )
     failure_reason_column = headers.get(_normalise_header("failure_reason"), -1)
-    counts_by_date: dict[date, dict[str, int]] = {}
+    counts_by_date: dict[date | None, dict[str, int]] = {}
     for row_index in range(header_row + 1, len(values)):
         row = values[row_index]
         if not any(value not in (None, "") for value in row):
             continue
         raw_date = row[date_column] if date_column < len(row) else ""
-        if raw_date in (None, ""):
-            raise WorkbookExportError(
-                f"Missing Date in Google Sheet row {row_index + 1}."
-            )
-        current_date = _parse_sheet_date(raw_date, row_index + 1)
+        current_date = (
+            _parse_sheet_date(raw_date, row_index + 1)
+            if raw_date not in (None, "")
+            else None
+        )
+        if current_date is None and (date_from or date_to):
+            continue
         if date_from and current_date < date_from:
             continue
         if date_to and current_date > date_to:
@@ -472,22 +490,27 @@ def _build_failure_pivot(
         reason: sum(daily_counts.get(reason, 0) for daily_counts in counts_by_date.values())
         for reason in reasons
     }
+    sorted_counts = sorted(
+        counts_by_date.items(),
+        key=lambda item: (item[0] is None, item[0] or date.min),
+    )
     rows = [
         {
-            "date": current_date.isoformat(),
+            "date": current_date.isoformat() if current_date else "Undated",
             "counts": daily_counts,
             "total": sum(daily_counts.values()),
         }
-        for current_date, daily_counts in sorted(counts_by_date.items())
+        for current_date, daily_counts in sorted_counts
     ]
+    dated_rows = [current_date for current_date, _ in sorted_counts if current_date is not None]
     return {
         "reasons": reasons,
         "rows": rows,
         "grand_totals": grand_totals,
         "overall_total": sum(grand_totals.values()),
         "record_count": sum(row["total"] for row in rows),
-        "min_date": rows[0]["date"] if rows else "",
-        "max_date": rows[-1]["date"] if rows else "",
+        "min_date": dated_rows[0].isoformat() if dated_rows else "",
+        "max_date": dated_rows[-1].isoformat() if dated_rows else "",
     }
 
 
@@ -542,8 +565,8 @@ def _read_google_sheet_values(action: str) -> list[list[Any]]:
 
 def _build_sheet_report(
     values: list[list[Any]],
-    date_from: date,
-    date_to: date,
+    date_from: date | None,
+    date_to: date | None,
     document_number: str = "",
 ) -> tuple[list[str], list[list[Any]]]:
     header_row, headers, headers_created = _find_sheet_header(
@@ -581,12 +604,18 @@ def _build_sheet_report(
         if not any(value not in (None, "") for value in row):
             continue
         raw_date = row[date_column] if date_column < len(row) else ""
-        if raw_date in (None, ""):
-            raise WorkbookExportError(
-                f"Missing Date in Google Sheet row {row_index + 1}."
-            )
-        current_date = _parse_sheet_date(raw_date, row_index + 1)
-        if current_date < date_from or current_date > date_to:
+        current_date = None
+        if raw_date not in (None, ""):
+            try:
+                current_date = _parse_sheet_date(raw_date, row_index + 1)
+            except WorkbookExportError:
+                if date_from or date_to:
+                    raise
+        elif date_from or date_to:
+            continue
+        if current_date and date_from and current_date < date_from:
+            continue
+        if current_date and date_to and current_date > date_to:
             continue
         if document_number_query:
             raw_document_number = (
@@ -601,7 +630,8 @@ def _build_sheet_report(
             row[index] if index < len(row) else ""
             for index in range(column_count)
         ]
-        report_row[date_column] = current_date.isoformat()
+        if current_date:
+            report_row[date_column] = current_date.isoformat()
         if reason_column >= 0 and failure_reason_column >= 0:
             reason = _extract_failure_message(report_row[reason_column]).strip()
             failure_reason = _extract_failure_message(
@@ -617,11 +647,8 @@ def _load_filtered_report(
     date_from: date | None,
     date_to: date | None,
     document_number: str = "",
-) -> tuple[date, date, list[str], list[list[Any]]]:
-    current_date = date.today()
-    start_date = date_from or current_date
-    end_date = date_to or current_date
-    if start_date > end_date:
+) -> tuple[date | None, date | None, list[str], list[list[Any]]]:
+    if date_from and date_to and date_from > date_to:
         raise HTTPException(
             status_code=400,
             detail="Date From must be on or before Date To.",
@@ -630,13 +657,13 @@ def _load_filtered_report(
         values = _read_google_sheet_values("read report data")
         headers, rows = _build_sheet_report(
             values,
-            start_date,
-            end_date,
+            date_from,
+            date_to,
             document_number,
         )
     except WorkbookExportError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    return start_date, end_date, headers, rows
+    return date_from, date_to, headers, rows
 
 
 def _append_results_to_csv(
@@ -1547,8 +1574,8 @@ def sheet_report(
         "headers": headers,
         "rows": rows,
         "record_count": len(rows),
-        "date_from": start_date.isoformat(),
-        "date_to": end_date.isoformat(),
+        "date_from": start_date.isoformat() if start_date else "",
+        "date_to": end_date.isoformat() if end_date else "",
     }
 
 
@@ -1574,14 +1601,19 @@ def export_sheet_report(
     date_column = sheet_headers[_normalise_header("Date")]
     for row in rows:
         output_row = list(row)
-        output_row[date_column] = date.fromisoformat(output_row[date_column])
+        try:
+            output_row[date_column] = date.fromisoformat(str(output_row[date_column]))
+        except (TypeError, ValueError):
+            pass
         worksheet.append(output_row)
-        worksheet.cell(worksheet.max_row, date_column + 1).number_format = "yyyy-mm-dd"
+        if isinstance(output_row[date_column], date):
+            worksheet.cell(worksheet.max_row, date_column + 1).number_format = "yyyy-mm-dd"
     worksheet.freeze_panes = "A2"
     worksheet.auto_filter.ref = worksheet.dimensions
     buffer = BytesIO()
     workbook.save(buffer)
-    filename = f"service-guid-report-{start_date.isoformat()}-to-{end_date.isoformat()}.xlsx"
+    range_label = f"{start_date.isoformat() if start_date else 'all'}-to-{end_date.isoformat() if end_date else 'all'}"
+    filename = f"service-guid-report-{range_label}.xlsx"
     return Response(
         content=buffer.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
