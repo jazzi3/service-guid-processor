@@ -147,7 +147,7 @@ body{--rw:72px}body.pinned{--rw:236px}
 .drawer.open{transform:none;visibility:visible;transition-delay:0s}
 .drawer header{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
 .drawer-body{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:18px}
-.drawer .open-stagger,.drawer.open .life,.drawer.open #start-form{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.drawer.open #life-azure{animation-delay:.06s}.drawer.open #start-form{animation-delay:.12s}
+.drawer .open-stagger,.drawer.open .life,.drawer.open #start-form{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.drawer.open #start-form{animation-delay:.12s}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 .lives{display:grid;gap:12px}.life{padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 .life-top{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:8px}.life-top b{color:var(--text)}
@@ -156,10 +156,17 @@ body{--rw:72px}body.pinned{--rw:236px}
 .toast{z-index:70}
 .azure-actions{display:flex;align-items:center;gap:6px}
 .azure-actions button{display:inline-flex;align-items:center;gap:7px;padding:7px 12px}.azure-actions svg{width:16px;height:16px}
-.azure-local-helper{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-.azure-local-helper button{padding:6px 10px}
-#azure-generate-quick{background:var(--primary-soft);border-color:transparent;color:var(--primary)}#azure-generate-quick:hover:not(:disabled){background:var(--primary);color:#fff}
-:root[data-theme=dark] #azure-generate-quick:hover:not(:disabled){color:#04201d}
+.azure-actions{flex-wrap:wrap;min-width:0}
+.azure-actions>label{margin:0 2px 0 0;white-space:nowrap}
+.azure-actions>input{width:min(220px,34vw);padding:6px 9px}
+.azure-actions button{padding:6px 10px}
+.azure-countdown{display:inline-grid;place-items:center;min-width:58px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--soft);font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace}
+#generate-azure-token svg{width:16px;height:16px;color:var(--muted)}
+#generate-azure-token[data-token-state=generating] svg,#generate-azure-token[data-token-state=active] svg{color:#eab308}
+#generate-azure-token[data-token-state=expired] svg,#generate-azure-token[data-token-state=error] svg{color:var(--bad)}
+#generate-azure-token{display:inline-flex;align-items:center;gap:6px}
+#azure-auto-toggle[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.user-switch-cancel{width:100%}
 .brand{position:relative}
 .side:not(.open) .brand{gap:2px;padding-left:0;padding-right:0}
 .side:not(.open) .brand .logo{width:26px;height:26px}
@@ -270,7 +277,24 @@ html:not(.admin-ready) .app{visibility:hidden}
       <div id="processor-view" data-admin-page="processor">
       <div class="toolbar">
         <div class="left"><h2>Input data</h2><span id="input-count" class="muted small"></span></div>
-        <div class="azure-actions" role="group" aria-label="Azure token"><span class="muted small">Azure token</span><button type="button" id="azure-generate-quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span class="t">Generate</span></button><button type="button" id="azure-copy-quick" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span class="t">Copy</span></button></div>
+        <button type="button" id="switch-user">Switch user</button>
+        <div class="azure-actions" role="group" aria-label="Azure token">
+          <label for="azure-token">Azure token</label>
+          <input id="azure-token" type="password" autocomplete="off" placeholder="Generate Azure token">
+          <button type="button" id="toggle-azure-token" class="icon" aria-label="Show Azure token" aria-pressed="false" title="Show Azure token">
+            <svg id="show-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg id="hide-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7s-3.6 7-10 7a10.7 10.7 0 0 1-4-.8"></path></svg>
+          </button>
+          <button type="button" id="generate-azure-token" data-token-state="empty">
+            <svg id="azure-flash-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg><span>Generate</span>
+          </button>
+          <output id="azure-countdown" class="azure-countdown" aria-label="Azure token countdown" title="Azure token time remaining">--:--</output>
+          <button type="button" id="azure-auto-toggle" aria-pressed="false">Pause auto</button>
+          <button type="button" id="copy-azure-token" class="icon" aria-label="Copy Azure token" title="Copy Azure token" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+          </button>
+          <button type="button" id="download-azure-token-helper">Download helper</button>
+        </div>
         <input id="result-search" class="search" placeholder="Search any column or response (press /)">
         <div class="tools">
           <button id="start" type="submit" form="start-form" class="icon primary" data-tip="Start processing (Ctrl+Enter)" aria-label="Start processing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"></polygon></svg></button>
@@ -330,7 +354,7 @@ html:not(.admin-ready) .app{visibility:hidden}
 <aside id="cred-drawer" class="drawer" role="dialog" aria-modal="false" aria-labelledby="cred-title">
   <header><h2 id="cred-title">Credentials</h2><span class="pill" id="token-pill">Not saved</span><button type="button" id="cred-close" class="icon" aria-label="Close credentials" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
   <div class="drawer-body">
-    <div class="lives"><div class="life" id="life-bearer" data-level="bad"><div class="life-top"><span>Bearer token</span><b>Not set</b></div><div class="lifebar"><i></i></div></div><div class="life" id="life-azure" data-level="bad"><div class="life-top"><span>Azure token</span><b>Not set</b></div><div class="lifebar"><i></i></div></div></div>
+    <div class="lives"><div class="life" id="life-bearer" data-level="bad"><div class="life-top"><span>Bearer token</span><b>Not set</b></div><div class="lifebar"><i></i></div></div></div>
     <form id="start-form" autocomplete="off">
       <div class="g-auth">
         <div>
@@ -342,23 +366,6 @@ html:not(.admin-ready) .app{visibility:hidden}
               <svg id="hide-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
             </button>
             <button type="button" id="save-token">Save</button>
-          </div>
-        </div>
-        <div>
-          <label for="azure-token">Azure token</label>
-          <div class="azure-token-wrap">
-            <input id="azure-token" type="password" autocomplete="off" placeholder="Generate Azure token">
-            <button type="button" id="toggle-azure-token" class="icon" aria-label="Show Azure token" aria-pressed="false" title="Show Azure token">
-              <svg id="show-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              <svg id="hide-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
-            </button>
-            <button type="button" id="copy-azure-token" class="icon" aria-label="Copy Azure token" title="Copy Azure token" disabled>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
-            </button>
-            <button type="button" id="generate-azure-token">Generate</button>
-          </div>
-          <div class="azure-local-helper">
-            <button type="button" id="download-azure-token-helper">Download helper</button>
           </div>
         </div>
       </div>
@@ -378,9 +385,11 @@ html:not(.admin-ready) .app{visibility:hidden}
   <section class="user-login-window" role="dialog" aria-modal="true" aria-labelledby="user-login-title">
     <h2 id="user-login-title">Enter your name</h2>
     <form id="user-login-form" class="user-login-form">
-      <label for="user-login-name">Your Name</label>
+      <label id="user-login-label" for="user-login-name">Your Name</label>
       <input id="user-login-name" name="name" placeholder="Your Name" autocomplete="name" maxlength="80" required>
+      <select id="user-login-select" aria-label="Choose an active user" hidden required></select>
       <button type="submit" class="primary">Continue</button>
+      <button type="button" id="switch-user-cancel" class="user-switch-cancel" hidden>Cancel</button>
     </form>
     <p id="user-login-message" class="user-login-message" role="status" aria-live="polite"></p>
   </section>
@@ -423,11 +432,23 @@ html:not(.admin-ready) .app{visibility:hidden}
   };
   let selectedRegion = "BD";
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-  const LOCAL_API_BASE = "http://127.0.0.1:8000";
+  const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:8000" : location.origin;
   const LOCAL_TOKEN_HELPER_URL = "http://127.0.0.1:8765";
-  const isLocalPage = ["localhost", "127.0.0.1"].includes(location.hostname);
-  function apiUrl(path) { return `${LOCAL_API_BASE}${path}`; }
-  function adminApiUrl(path) { return `${location.origin}${path}`; }
+  const isLocalPage = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+  function apiUrl(path) { return API_BASE + path; }
+  async function appFetch(path, options = {}) {
+    try {
+      return await fetch(apiUrl(path), options);
+    } catch (error) {
+      if (error && error.name === "AbortError") throw error;
+      if (error instanceof TypeError) {
+        throw new TypeError(isLocalPage
+          ? "Could not connect to the local processing app. Start it on this PC and try again."
+          : "Cannot reach the server. Please try again.");
+      }
+      throw error;
+    }
+  }
   function setProcessingRegion(region) {
     const codes = PROCESSING_REGIONS[region];
     if (!codes) return;
@@ -537,7 +558,7 @@ html:not(.admin-ready) .app{visibility:hidden}
     setTableStatus("pivot-table", "Loading failure reasons…", { loading: true });
     try {
       const query = params.toString();
-      const response = await fetch(apiUrl(`/api/dashboard${query ? `?${query}` : ""}`), { cache: "no-store", signal: controller.signal });
+      const response = await appFetch(`/api/dashboard${query ? `?${query}` : ""}`, { cache: "no-store", signal: controller.signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not load dashboard data.");
       renderPivot(data); dashboardLoaded = true;
@@ -594,7 +615,7 @@ html:not(.admin-ready) .app{visibility:hidden}
     $("report-count").textContent = "Loading…";
     setTableStatus("report-table", "Loading processing report…", { loading: true });
     try {
-      const response = await fetch(apiUrl(`/api/report?${reportQuery()}`), { cache: "no-store", signal: controller.signal });
+      const response = await appFetch(`/api/report?${reportQuery()}`, { cache: "no-store", signal: controller.signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not load report data.");
       renderReport(data); reportLoaded = true;
@@ -617,7 +638,7 @@ html:not(.admin-ready) .app{visibility:hidden}
     }
     const button = $("report-download"); button.disabled = true;
     try {
-      const response = await fetch(apiUrl(`/api/report/export?${reportQuery()}`), { cache: "no-store" });
+      const response = await appFetch(`/api/report/export?${reportQuery()}`, { cache: "no-store" });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.detail || "Could not export report.");
@@ -816,33 +837,39 @@ html:not(.admin-ready) .app{visibility:hidden}
   $("save-token").onclick = () => { const t = $("token").value.trim(); if (!t) return showError("Enter a token before saving it."); store.set("service-guid-bearer-token", t); updateTokenPill(); showToast("Token saved for future requests."); };
   let azureTokenExpiresAt = 0;
   let azureTokenExpiryTimer = null;
-  const updateAzureTokenExpiry = () => {
-    refreshCreds();
-    if (azureTokenExpiresAt <= Date.now() && azureTokenExpiryTimer) {
-      clearInterval(azureTokenExpiryTimer);
-      azureTokenExpiryTimer = null;
+  let azureAutoRetryTimer = null, azureAutoPaused = false;
+  const azureGenerateButton = $("generate-azure-token");
+  function updateAzureTokenExpiry() {
+    if (!azureTokenExpiresAt) { $("azure-countdown").textContent = "--:--"; return; }
+    const seconds = Math.max(0, Math.ceil((azureTokenExpiresAt - Date.now()) / 1000));
+    $("azure-countdown").textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+    if (seconds > 0) { azureGenerateButton.dataset.tokenState = "active"; return; }
+    azureGenerateButton.dataset.tokenState = "expired";
+    if (!azureAutoPaused && !azureGenerateButton.disabled && !azureAutoRetryTimer) {
+      azureAutoRetryTimer = setTimeout(() => { azureAutoRetryTimer = null; generateAzureToken(true); }, 1000);
     }
-  };
+  }
   const startAzureTokenExpiry = () => {
     azureTokenExpiresAt = Date.now() + 59 * 60 * 1000;
     if (azureTokenExpiryTimer) clearInterval(azureTokenExpiryTimer);
+    if (azureAutoRetryTimer) clearTimeout(azureAutoRetryTimer);
+    azureAutoRetryTimer = null;
     updateAzureTokenExpiry();
     azureTokenExpiryTimer = setInterval(updateAzureTokenExpiry, 1000);
   };
-  $("generate-azure-token").onclick = async event => {
-    const button = event.currentTarget;
+  async function generateAzureToken(automatic = false) {
+    const button = azureGenerateButton;
+    if (button.disabled) return;
     button.disabled = true;
-    button.textContent = "Generating...";
+    button.dataset.tokenState = "generating";
     try {
       const tokenUrl = isLocalPage
-        ? `${LOCAL_API_BASE}/api/azure-token`
-        : `${LOCAL_TOKEN_HELPER_URL}/api/azure-token`;
+        ? apiUrl("/api/azure-token")
+        : LOCAL_TOKEN_HELPER_URL + "/api/azure-token";
       const response = await fetch(tokenUrl, { method: "POST" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not generate Azure Token.");
-      if (typeof data.access_token !== "string" || !data.access_token) {
-        throw new Error("The Azure token response did not contain an access token.");
-      }
+      if (typeof data.access_token !== "string" || !data.access_token) throw new Error("The Azure token response did not contain an access token.");
       $("azure-token").value = data.access_token;
       $("copy-azure-token").disabled = false;
       startAzureTokenExpiry();
@@ -852,14 +879,23 @@ html:not(.admin-ready) .app{visibility:hidden}
           ? "Could not reach the Azure CLI on this PC. Start the local app at http://127.0.0.1:8000, then try again."
           : "Could not connect to the local helper. Open http://127.0.0.1:8765/health on this PC. If it will not load, rerun install-azure-token-helper.cmd and share the startup error. If it shows status ok, allow local network access for this site in your browser settings, then reload."
         : error instanceof Error ? error.message : "Could not generate Azure Token.";
-      showError(message);
-    } finally {
-      button.disabled = false;
-      button.textContent = "Generate";
-    }
+      button.dataset.tokenState = azureTokenExpiresAt > Date.now() ? "active" : $("azure-token").value ? "expired" : "error";
+      if (automatic) {
+        showToast("Automatic Azure token renewal failed. Retrying in 30 seconds.", "warning");
+        if (!azureAutoPaused) azureAutoRetryTimer = setTimeout(() => { azureAutoRetryTimer = null; generateAzureToken(true); }, 30000);
+      } else showError(message);
+    } finally { button.disabled = false; }
+  }
+  azureGenerateButton.onclick = () => generateAzureToken(false);
+  $("azure-auto-toggle").onclick = event => {
+    azureAutoPaused = !azureAutoPaused;
+    event.currentTarget.textContent = azureAutoPaused ? "Resume auto" : "Pause auto";
+    event.currentTarget.setAttribute("aria-pressed", String(azureAutoPaused));
+    if (azureAutoPaused && azureAutoRetryTimer) { clearTimeout(azureAutoRetryTimer); azureAutoRetryTimer = null; }
+    if (!azureAutoPaused && azureTokenExpiresAt <= Date.now() && azureTokenExpiresAt) updateAzureTokenExpiry();
   };
   $("download-azure-token-helper").onclick = () => {
-    window.location.href = new URL("/api/azure-token-helper/download", window.location.origin).href;
+    window.location.href = apiUrl("/api/azure-token-helper/download");
   };
   $("toggle-azure-token").onclick = () => {
     const visible = $("azure-token").type === "password";
@@ -884,7 +920,11 @@ html:not(.admin-ready) .app{visibility:hidden}
     $("copy-azure-token").disabled = !$("azure-token").value;
     azureTokenExpiresAt = 0;
     if (azureTokenExpiryTimer) clearInterval(azureTokenExpiryTimer);
+    if (azureAutoRetryTimer) clearTimeout(azureAutoRetryTimer);
     azureTokenExpiryTimer = null;
+    azureAutoRetryTimer = null;
+    azureGenerateButton.dataset.tokenState = "empty";
+    updateAzureTokenExpiry();
   });
   $("token").value = store.get("service-guid-bearer-token") || ""; updateTokenPill();
   $("token").addEventListener("input", () => setTokenExpired(false));
@@ -903,7 +943,7 @@ html:not(.admin-ready) .app{visibility:hidden}
     $("clear-table").disabled = true;
     try {
       if (jobId && !$("cancel").disabled) {
-        const response = await fetch(apiUrl(`/api/jobs/${encodeURIComponent(jobId)}/cancel`), { method: "POST" });
+        const response = await appFetch(`/api/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.detail || "The active job could not be cancelled.");
       }
@@ -955,13 +995,11 @@ html:not(.admin-ready) .app{visibility:hidden}
     form.append("organization_code", processingCodes.organization); form.append("group_code", processingCodes.group); form.append("source_code", processingCodes.source);
     $("start").disabled = true; $("clear-table").disabled = true; lockFirstCell(true);
     try {
-      const response = await fetch(apiUrl("/api/jobs"), { method: "POST", body: form });
+      const response = await appFetch("/api/jobs", { method: "POST", body: form });
       const data = await response.json(); if (!response.ok) throw new Error(data.detail);
       connect(data.job_id);
     } catch (err) {
-      const message = err instanceof TypeError && /fetch/i.test(err.message)
-        ? "Could not connect to the local processing app at http://127.0.0.1:8000. Start the app on this PC, then allow this site to access your local network and try again."
-        : (err.message || "The processing request failed.");
+      const message = err.message || "The processing request failed.";
       showError(message);
       $("start").disabled = false; $("clear-table").disabled = false; lockFirstCell(false);
     }
@@ -972,9 +1010,13 @@ html:not(.admin-ready) .app{visibility:hidden}
     socketUrl.protocol = socketUrl.protocol === "https:" ? "wss:" : "ws:";
     socket = new WebSocket(socketUrl);
     socket.onmessage = event => { const data = JSON.parse(event.data); render(data); if ((data.state === "completed" || data.state === "cancelled") && data.workbook_status !== "saving") socket.close(); };
-    socket.onerror = () => showError("Live connection lost. The job may still be running on the server.");
+    socket.onerror = () => showError(isLocalPage ? "Could not connect to the local processing app. Start it on this PC and try again." : "Cannot reach the server. Please try again.");
   }
-  $("cancel").onclick = async () => { if (jobId) await fetch(apiUrl(`/api/jobs/${jobId}/cancel`), { method: "POST" }); };
+  $("cancel").onclick = async () => {
+    if (!jobId) return;
+    try { await appFetch(`/api/jobs/${jobId}/cancel`, { method: "POST" }); }
+    catch (error) { showError(error.message); }
+  };
   $("download").onclick = () => {
     const rows = [...$("guid-rows").rows].map(row => [...row.querySelectorAll("input")].map(input => input.value).concat(row.dataset.status || "", row.dataset.response || ""));
     const csv = [[...INPUT_FIELDS, "Status", "Response"], ...rows].map(row => row.map(value => `"${String(value).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`).join(",")).join("\r\n");
@@ -983,7 +1025,10 @@ html:not(.admin-ready) .app{visibility:hidden}
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   $("retry").onclick = async () => {
-    const response = await fetch(apiUrl(`/api/jobs/${jobId}/retry`), { method: "POST" }); const data = await response.json();
+    let response;
+    try { response = await appFetch(`/api/jobs/${jobId}/retry`, { method: "POST" }); }
+    catch (error) { showError(error.message); return; }
+    const data = await response.json();
     if (!response.ok) return showError(data.detail);
     $("completion").textContent = ""; $("retry").hidden = true; $("start").disabled = true; lockFirstCell(true); connect(data.job_id);
   };
@@ -1069,58 +1114,83 @@ html:not(.admin-ready) .app{visibility:hidden}
   }
   let lastLevel = null;
   function refreshCreds() {
-    const azureToken = $("azure-token").value.trim();
-    const rows = { bearer: life($("token").value.trim(), "Not set"), azure: life(azureToken, "Not generated") };
-    if (azureToken && azureTokenExpiresAt) {
-      const remaining = Math.max(0, azureTokenExpiresAt - Date.now());
-      const seconds = Math.ceil(remaining / 1000);
-      const minutesText = String(Math.floor(seconds / 60)).padStart(2, "0");
-      const secondsText = String(seconds % 60).padStart(2, "0");
-      rows.azure = {
-        level: remaining === 0 ? "bad" : remaining < 300000 ? "warn" : "ok",
-        text: `Expires in ${minutesText}:${secondsText}`,
-        pct: remaining / (59 * 60 * 1000) * 100,
-      };
-    }
+    const rows = { bearer: life($("token").value.trim(), "Not set") };
     for (const [k, v] of Object.entries(rows)) { const el = $(`life-${k}`); el.dataset.level = v.level; el.querySelector("b").textContent = v.text; el.querySelector("i").style.width = v.pct + "%"; }
-    const level = rows.bearer.level === "bad" ? "bad" : rows.azure.level === "ok" && rows.bearer.level === "ok" ? "ok" : "warn";
+    const level = rows.bearer.level === "bad" ? "bad" : "ok";
     credBtn.querySelector(".dot").dataset.level = level;
     credBtn.querySelector(".lbl").textContent = `Credentials · ${selectedRegion}`;
-    credBtn.title = `Credentials: Bearer ${rows.bearer.text.toLowerCase()}, Azure ${rows.azure.text.toLowerCase()}`;
+    credBtn.title = `Bearer token: ${rows.bearer.text.toLowerCase()}`;
     if (lastLevel && lastLevel !== "bad" && level === "bad" && rows.bearer.text === "Expired") { setDrawer(true); showToast("Bearer token expired. Paste a new one."); }
     lastLevel = level;
   }
-  ["token", "azure-token"].forEach(id => $(id).addEventListener("input", refreshCreds));
-  ["save-token", "generate-azure-token"].forEach(id => $(id).addEventListener("click", () => { [400, 1500, 4000].forEach(ms => setTimeout(refreshCreds, ms)); }));
+  $("token").addEventListener("input", refreshCreds);
+  $("save-token").addEventListener("click", () => setTimeout(refreshCreds, 250));
   document.querySelectorAll(".region-option").forEach(b => b.addEventListener("click", refreshCreds));
   setInterval(refreshCreds, 5000); refreshCreds();
   if (!$("token").value.trim()) setTimeout(() => setDrawer(true), 500);   // first run: ask for the token straight away
-  // ---- Azure token quick actions on the Processor screen (they drive the originals in the drawer) ----
-  const qGen = $("azure-generate-quick"), qCopy = $("azure-copy-quick"), oGen = $("generate-azure-token"), oCopy = $("copy-azure-token");
-  const syncAzureButtons = () => { qGen.disabled = oGen.disabled; qGen.querySelector(".t").textContent = oGen.disabled ? "Generating…" : "Generate"; qCopy.disabled = oCopy.disabled; };
-  qGen.onclick = () => oGen.click(); qCopy.onclick = () => oCopy.click();
-  new MutationObserver(syncAzureButtons).observe(oGen, { attributes: true, childList: true, characterData: true, subtree: true });
-  new MutationObserver(syncAzureButtons).observe(oCopy, { attributes: true });
-  syncAzureButtons();
-
   const userLoginOverlay = $("user-login-overlay"), userLoginMessage = $("user-login-message");
   document.body.classList.add("user-login-active");
   function setUserLoginMessage(text, isError = false) {
     userLoginMessage.textContent = text || "";
     userLoginMessage.classList.toggle("error-text", isError);
   }
+  let userSwitchMode = false;
+  function setUserLoginMode(switching) {
+    userSwitchMode = switching;
+    $("user-login-title").textContent = switching ? "Switch user" : "Enter your name";
+    $("user-login-label").textContent = switching ? "Choose an active user" : "Your Name";
+    $("user-login-name").hidden = switching;
+    $("user-login-name").required = !switching;
+    $("user-login-select").hidden = !switching;
+    $("user-login-select").required = switching;
+    $("switch-user-cancel").hidden = !switching;
+    if (!switching) $("user-login-select").replaceChildren();
+  }
+  setUserLoginMode(false);
   function finishUserLogin(name) {
     store.set("sgp-user-name", name);
     $("admin-trigger").hidden = String(name).trim().toLowerCase() !== "uzair.azam";
+    setUserLoginMode(false);
     userLoginOverlay.hidden = true;
     document.body.classList.remove("user-login-active");
   }
+  async function openUserSwitcher() {
+    setUserLoginMode(true);
+    userLoginOverlay.hidden = false;
+    document.body.classList.add("user-login-active");
+    setUserLoginMessage("Loading active users...");
+    try {
+      const response = await appFetch("/api/users/active", { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "Could not load active users.");
+      const select = $("user-login-select");
+      select.replaceChildren(...data.users.map(name => {
+        const option = document.createElement("option");
+        option.value = name; option.textContent = name;
+        return option;
+      }));
+      const currentName = store.get("sgp-user-name");
+      if (currentName && data.users.includes(currentName)) select.value = currentName;
+      if (!data.users.length) throw new Error("No active users are available.");
+      setUserLoginMessage("");
+      select.focus({ preventScroll: true });
+    } catch (error) {
+      setUserLoginMessage(error.message, true);
+    }
+  }
+  $("switch-user").addEventListener("click", openUserSwitcher);
+  $("switch-user-cancel").addEventListener("click", () => {
+    if (!userSwitchMode) return;
+    setUserLoginMode(false);
+    userLoginOverlay.hidden = true;
+    document.body.classList.remove("user-login-active");
+  });
   async function initializeUserLogin() {
     const cachedName = store.get("sgp-user-name");
     if (cachedName) {
       setUserLoginMessage("Checking saved access...");
       try {
-        const response = await fetch(adminApiUrl("/api/user/validate"), {
+        const response = await appFetch("/api/user/validate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: cachedName }),
@@ -1148,10 +1218,11 @@ html:not(.admin-ready) .app{visibility:hidden}
     event.preventDefault();
     setUserLoginMessage("Checking name...");
     try {
-      const response = await fetch(adminApiUrl("/api/user/login"), {
+      const name = userSwitchMode ? $("user-login-select").value : $("user-login-name").value.trim();
+      const response = await appFetch("/api/user/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: $("user-login-name").value.trim() }),
+        body: JSON.stringify({ name }),
         cache: "no-store",
       });
       const result = await response.json().catch(() => ({}));
@@ -1178,7 +1249,7 @@ html:not(.admin-ready) .app{visibility:hidden}
     const headers = new Headers(options.headers || {});
     if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
     if (authorized) { const token = adminSession.get(); if (!token) throw new Error("Sign in to the admin panel first."); headers.set("Authorization", `Bearer ${token}`); }
-    const response = await fetch(adminApiUrl(path), { ...options, headers, cache: "no-store" });
+    const response = await appFetch(path, { ...options, headers, cache: "no-store" });
     const data = await response.json().catch(() => ({}));
     if (response.status === 404) throw new Error("The server does not include the admin API yet.");
     if (!response.ok) throw new Error(data.detail || "The admin request failed.");
@@ -1222,7 +1293,17 @@ html:not(.admin-ready) .app{visibility:hidden}
   function renderAllowedUsers(users) {
     const list = $("adm-user-list"); list.replaceChildren();
     if (!Array.isArray(users) || !users.length) { list.textContent = "No allowed users."; return; }
-    users.forEach(name => { const row = document.createElement("div"); row.className = "adm-row"; const label = document.createElement("span"); label.textContent = name; const button = document.createElement("button"); button.type = "button"; button.textContent = "Remove"; button.dataset.userRemove = name; row.append(label, button); list.append(row); });
+    users.forEach(user => {
+      const row = document.createElement("div"); row.className = "adm-row";
+      const label = document.createElement("span"); label.textContent = user.name;
+      const status = document.createElement("select"); status.dataset.userStatus = user.name; status.setAttribute("aria-label", user.name + " status");
+      [["true", "Active"], ["false", "Inactive"]].forEach(([value, text]) => {
+        const option = document.createElement("option"); option.value = value; option.textContent = text; status.append(option);
+      });
+      status.value = String(user.active);
+      const button = document.createElement("button"); button.type = "button"; button.textContent = "Remove"; button.dataset.userRemove = user.name;
+      row.append(label, status, button); list.append(row);
+    });
   }
   async function loadAllowedUsers() {
     try { const result = await adminRequest("/api/admin/users"); renderAllowedUsers(result.users); }
@@ -1346,6 +1427,12 @@ html:not(.admin-ready) .app{visibility:hidden}
   $("admin-content").addEventListener("change", e => {
     if (e.target.id === "adm-timeout") { store.set("sgp-admin-timeout", e.target.value); audit(`Auto sign-out set to ${e.target.value} minutes`); resetIdle(); }
     if (e.target.id === "adm-msg") audit("Edited the maintenance message");
+    if (e.target.matches("[data-user-status]")) {
+      const name = e.target.dataset.userStatus, active = e.target.value === "true";
+      adminRequest("/api/admin/users/status", { method: "POST", body: JSON.stringify({ name, active }) })
+        .then(result => { renderAllowedUsers(result.users); audit((active ? "Activated " : "Deactivated ") + name); setAdminMessage(name + (active ? " is active." : " is inactive."), "success"); })
+        .catch(error => { setAdminMessage(error.message, "error"); loadAllowedUsers(); });
+    }
   });
   $("admin-content").addEventListener("submit", async e => {
     if (e.target.id === "adm-user-add-form") {
@@ -1384,7 +1471,7 @@ html:not(.admin-ready) .app{visibility:hidden}
   try { const c = JSON.parse(store.get("sgp-admin")); if (c) { adminSettings = normAdmin(c); applyAdminSettings(); adminCached = true; } } catch {}
   if (adminCached) adminReady();
   setTimeout(adminReady, 1200);
-  fetch(adminApiUrl("/api/ui-settings"), { cache: "no-store" })
+  appFetch("/api/ui-settings", { cache: "no-store" })
     .then(r => r.ok ? r.json() : null)
     .then(s => { if (s) { adminSettings = normAdmin({ ...adminSettings, ...s }); store.set("sgp-admin", JSON.stringify(adminSettings)); applyAdminSettings(); } adminReady(); })
     .catch(() => {});

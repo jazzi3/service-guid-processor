@@ -90,7 +90,7 @@ def _default_admin_settings() -> dict[str, Any]:
 
 
 def _default_allowed_users() -> list[str]:
-    return ["asad", "uzair", "raqib", "talha"]
+    return ["uzair.azam", "talha", "raqib", "asad"]
 
 
 def _normalize_user_name(value: Any) -> str:
@@ -110,6 +110,14 @@ def _normalize_user_list(values: Any) -> list[str]:
             users.append(name)
             seen.add(name.casefold())
     return users
+
+
+def _admin_user_records(state: dict[str, Any]) -> list[dict[str, Any]]:
+    inactive = {name.casefold() for name in state.get("inactive_users", [])}
+    return [
+        {"name": name, "active": name.casefold() not in inactive}
+        for name in state["users"]
+    ]
 
 
 def _password_record(password: str, salt: bytes | None = None) -> dict[str, str]:
@@ -148,6 +156,7 @@ def _load_admin_state() -> dict[str, Any]:
                 "password": _password_record("123"),
                 "settings": _default_admin_settings(),
                 "users": _default_allowed_users(),
+                "inactive_users": [],
             }
             _persist_admin_state(state)
             return state
@@ -178,7 +187,20 @@ def _load_admin_state() -> dict[str, Any]:
             }
         state["username"] = "admin"
         state["settings"] = merged
-        state["users"] = _normalize_user_list(state.get("users", _default_allowed_users()))
+        users = _normalize_user_list(state.get("users", _default_allowed_users()))
+        if "uzair" in [user.casefold() for user in users] and not any(user.casefold() == "uzair.azam" for user in users):
+            users = ["uzair.azam" if user.casefold() == "uzair" else user for user in users]
+        if {user.casefold() for user in users} == {"uzair.azam", "talha", "raqib", "asad"}:
+            users = _default_allowed_users()
+        state["users"] = users
+        raw_inactive_users = state.get("inactive_users", [])
+        if not isinstance(raw_inactive_users, list):
+            raw_inactive_users = []
+        inactive_users = _normalize_user_list(raw_inactive_users)
+        if "uzair" in [user.casefold() for user in inactive_users] and any(user.casefold() == "uzair.azam" for user in users):
+            inactive_users = ["uzair.azam" if user.casefold() == "uzair" else user for user in inactive_users]
+        active_names = {user.casefold() for user in users}
+        state["inactive_users"] = [user for user in inactive_users if user.casefold() in active_names]
         return state
 
 
@@ -262,7 +284,7 @@ app = FastAPI(title="Service GUID Processor")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(CORS_ALLOWED_ORIGINS),
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
     allow_private_network=True,
 )
@@ -1328,6 +1350,14 @@ def get_ui_settings() -> dict[str, Any]:
     return _load_admin_state()["settings"]
 
 
+@app.get("/api/users/active")
+def get_active_users(request: Request) -> dict[str, list[str]]:
+    _require_local_admin_request(request)
+    state = _load_admin_state()
+    inactive = {name.casefold() for name in state["inactive_users"]}
+    return {"users": [name for name in state["users"] if name.casefold() not in inactive]}
+
+
 @app.post("/api/user/login")
 async def user_login(request: Request) -> dict[str, str]:
     _require_local_admin_request(request)
@@ -1342,6 +1372,8 @@ async def user_login(request: Request) -> dict[str, str]:
     user = next((item for item in state["users"] if item.casefold() == name.casefold()), None)
     if not user:
         raise HTTPException(status_code=401, detail="This name is not on the allowed users list.")
+    if user.casefold() in {item.casefold() for item in state["inactive_users"]}:
+        raise HTTPException(status_code=403, detail="This user is inactive. Ask an admin to activate the account.")
     return {"username": user}
 
 
@@ -1355,7 +1387,8 @@ async def validate_user(request: Request) -> dict[str, Any]:
     name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
     state = _load_admin_state()
     user = next((item for item in state["users"] if item.casefold() == name.casefold()), None)
-    return {"valid": bool(user), "username": user or ""}
+    is_active = bool(user) and user.casefold() not in {item.casefold() for item in state["inactive_users"]}
+    return {"valid": is_active, "username": user or "", "active": is_active}
 
 
 @app.post("/api/admin/login")
@@ -1385,9 +1418,9 @@ def get_admin_settings(request: Request) -> dict[str, Any]:
 
 
 @app.get("/api/admin/users")
-def get_admin_users(request: Request) -> dict[str, list[str]]:
+def get_admin_users(request: Request) -> dict[str, list[dict[str, Any]]]:
     _require_admin_session(request)
-    return {"users": _load_admin_state()["users"]}
+    return {"users": _admin_user_records(_load_admin_state())}
 
 
 @app.post("/api/admin/users")
@@ -1408,11 +1441,11 @@ async def add_admin_user(request: Request) -> dict[str, Any]:
             raise HTTPException(status_code=409, detail="The allowed user list is full.")
         state["users"].append(name)
         _persist_admin_state(state)
-    return {"users": state["users"]}
+    return {"users": _admin_user_records(state)}
 
 
 @app.post("/api/admin/users/remove")
-async def remove_admin_user(request: Request) -> dict[str, list[str]]:
+async def remove_admin_user(request: Request) -> dict[str, list[dict[str, Any]]]:
     _require_admin_session(request)
     try:
         payload = await request.json()
@@ -1424,8 +1457,33 @@ async def remove_admin_user(request: Request) -> dict[str, list[str]]:
     with _admin_state_lock:
         state = _load_admin_state()
         state["users"] = [user for user in state["users"] if user.casefold() != name.casefold()]
+        state["inactive_users"] = [user for user in state["inactive_users"] if user.casefold() != name.casefold()]
         _persist_admin_state(state)
-    return {"users": state["users"]}
+    return {"users": _admin_user_records(state)}
+
+
+@app.post("/api/admin/users/status")
+async def set_admin_user_status(request: Request) -> dict[str, Any]:
+    _require_admin_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="User status details must be valid JSON.") from exc
+    name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
+    active = payload.get("active") if isinstance(payload, dict) else None
+    if not name or not isinstance(active, bool):
+        raise HTTPException(status_code=400, detail="Choose a user and an Active or Inactive status.")
+    with _admin_state_lock:
+        state = _load_admin_state()
+        user = next((item for item in state["users"] if item.casefold() == name.casefold()), None)
+        if not user:
+            raise HTTPException(status_code=404, detail="That user is no longer on the allowed list.")
+        inactive = [item for item in state["inactive_users"] if item.casefold() != user.casefold()]
+        if not active:
+            inactive.append(user)
+        state["inactive_users"] = inactive
+        _persist_admin_state(state)
+    return {"users": _admin_user_records(state)}
 
 
 @app.post("/api/admin/logout")
