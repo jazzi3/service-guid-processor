@@ -13,7 +13,7 @@ import threading
 import time
 import uuid
 import zipfile
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from typing import Any
 from urllib.parse import quote
@@ -73,6 +73,13 @@ SUPPORTED_PROCESSING_CODES = {
 _workbook_write_lock = threading.Lock()
 _admin_state_path = os.path.join(BASE_DIR, "results", "admin-settings.json")
 _admin_state_lock = threading.RLock()
+_user_sessions: dict[str, tuple[str, float]] = {}
+_user_sessions_lock = threading.Lock()
+_user_session_ttl = 24 * 60 * 60
+_azure_token_store_path = os.getenv("AZURE_TOKEN_STORE_PATH", "").strip() or os.path.join(
+    BASE_DIR, "results", "azure-tokens.json"
+)
+_azure_token_store_lock = threading.RLock()
 _admin_sessions: dict[str, float] = {}
 _admin_session_ttl = 8 * 60 * 60
 _admin_password_iterations = 310_000
@@ -80,11 +87,44 @@ _admin_password_iterations = 310_000
 
 def _default_admin_settings() -> dict[str, Any]:
     return {
-        "pages": {"processor": True, "dashboard": True, "report": True},
+        "pages": {"processor": True, "dashboard": True, "report": True, "tokens": True},
         "icons": {},
         "buttons": {},
+        "hidden": {},
         "freeze_all": False,
+        "maintenance": {"on": False, "message": "Processing is paused for maintenance."},
     }
+
+
+def _default_allowed_users() -> list[str]:
+    return ["uzair.azam", "talha", "raqib", "asad"]
+
+
+def _normalize_user_name(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.split())[:80]
+
+
+def _normalize_user_list(values: Any) -> list[str]:
+    if not isinstance(values, list):
+        values = _default_allowed_users()
+    users = []
+    seen = set()
+    for value in values:
+        name = _normalize_user_name(value)
+        if name and name.casefold() not in seen:
+            users.append(name)
+            seen.add(name.casefold())
+    return users
+
+
+def _admin_user_records(state: dict[str, Any]) -> list[dict[str, Any]]:
+    inactive = {name.casefold() for name in state.get("inactive_users", [])}
+    return [
+        {"name": name, "active": name.casefold() not in inactive}
+        for name in state["users"]
+    ]
 
 
 def _password_record(password: str, salt: bytes | None = None) -> dict[str, str]:
@@ -115,6 +155,35 @@ def _persist_admin_state(state: dict[str, Any]) -> None:
     os.replace(temp_path, _admin_state_path)
 
 
+def _load_azure_token_store() -> dict[str, dict[str, str]]:
+    with _azure_token_store_lock:
+        if not os.path.isfile(_azure_token_store_path):
+            return {}
+        try:
+            with open(_azure_token_store_path, encoding="utf-8") as token_file:
+                saved = json.load(token_file)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=500, detail="Saved Azure tokens could not be read.") from exc
+        if not isinstance(saved, dict):
+            raise HTTPException(status_code=500, detail="Saved Azure token data is invalid.")
+        return {
+            str(name).casefold(): {
+                "token": str(record.get("token", "")),
+                "updated_at": str(record.get("updated_at", "")),
+            }
+            for name, record in saved.items()
+            if isinstance(record, dict)
+        }
+
+
+def _save_azure_token_store(tokens: dict[str, dict[str, str]]) -> None:
+    os.makedirs(os.path.dirname(_azure_token_store_path) or ".", exist_ok=True)
+    temp_path = f"{_azure_token_store_path}.{uuid.uuid4().hex}.tmp"
+    with open(temp_path, "w", encoding="utf-8") as token_file:
+        json.dump(tokens, token_file)
+    os.replace(temp_path, _azure_token_store_path)
+
+
 def _load_admin_state() -> dict[str, Any]:
     with _admin_state_lock:
         if not os.path.isfile(_admin_state_path):
@@ -122,6 +191,8 @@ def _load_admin_state() -> dict[str, Any]:
                 "username": "admin",
                 "password": _password_record("123"),
                 "settings": _default_admin_settings(),
+                "users": _default_allowed_users(),
+                "inactive_users": [],
             }
             _persist_admin_state(state)
             return state
@@ -137,15 +208,35 @@ def _load_admin_state() -> dict[str, Any]:
         if not isinstance(saved, dict):
             saved = {}
         merged = defaults
-        for section in ("pages", "icons", "buttons"):
+        for section in ("pages", "icons", "buttons", "hidden"):
             values = saved.get(section)
             if isinstance(values, dict):
                 merged[section].update(
                     {str(key): value for key, value in values.items() if isinstance(value, bool)}
                 )
         merged["freeze_all"] = bool(saved.get("freeze_all", False))
+        maintenance = saved.get("maintenance")
+        if isinstance(maintenance, dict):
+            merged["maintenance"] = {
+                "on": maintenance.get("on") is True,
+                "message": str(maintenance.get("message", merged["maintenance"]["message"]))[:500],
+            }
         state["username"] = "admin"
         state["settings"] = merged
+        users = _normalize_user_list(state.get("users", _default_allowed_users()))
+        if "uzair" in [user.casefold() for user in users] and not any(user.casefold() == "uzair.azam" for user in users):
+            users = ["uzair.azam" if user.casefold() == "uzair" else user for user in users]
+        if {user.casefold() for user in users} == {"uzair.azam", "talha", "raqib", "asad"}:
+            users = _default_allowed_users()
+        state["users"] = users
+        raw_inactive_users = state.get("inactive_users", [])
+        if not isinstance(raw_inactive_users, list):
+            raw_inactive_users = []
+        inactive_users = _normalize_user_list(raw_inactive_users)
+        if "uzair" in [user.casefold() for user in inactive_users] and any(user.casefold() == "uzair.azam" for user in users):
+            inactive_users = ["uzair.azam" if user.casefold() == "uzair" else user for user in inactive_users]
+        active_names = {user.casefold() for user in users}
+        state["inactive_users"] = [user for user in inactive_users if user.casefold() in active_names]
         return state
 
 
@@ -153,7 +244,7 @@ def _sanitize_admin_settings(payload: Any) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Settings must be a JSON object.")
     settings = _default_admin_settings()
-    for section in ("pages", "icons", "buttons"):
+    for section in ("pages", "icons", "buttons", "hidden"):
         values = payload.get(section, {})
         if not isinstance(values, dict):
             raise HTTPException(status_code=400, detail=f"{section} settings must be an object.")
@@ -168,6 +259,14 @@ def _sanitize_admin_settings(payload: Any) -> dict[str, Any]:
     if not isinstance(freeze_all, bool):
         raise HTTPException(status_code=400, detail="freeze_all must be true or false.")
     settings["freeze_all"] = freeze_all
+    maintenance = payload.get("maintenance", {})
+    if not isinstance(maintenance, dict):
+        raise HTTPException(status_code=400, detail="maintenance settings must be an object.")
+    maintenance_on = maintenance.get("on", False)
+    maintenance_message = maintenance.get("message", settings["maintenance"]["message"])
+    if not isinstance(maintenance_on, bool) or not isinstance(maintenance_message, str):
+        raise HTTPException(status_code=400, detail="maintenance settings are invalid.")
+    settings["maintenance"] = {"on": maintenance_on, "message": maintenance_message[:500]}
     return settings
 
 
@@ -177,11 +276,45 @@ def _require_local_admin_request(request: Request) -> None:
         is_local = ipaddress.ip_address(client_host).is_loopback
     except ValueError:
         is_local = False
-    if not is_local:
-        raise HTTPException(status_code=403, detail="Admin access is available only through the local app.")
+    request_host = request.headers.get("host", "").partition(":")[0].rstrip(".").lower()
+    is_hosted_app_request = request_host == "service-guid-processor.onrender.com"
+    if not is_local and not is_hosted_app_request:
+        raise HTTPException(status_code=403, detail="Admin access is available only through the application.")
     origin = request.headers.get("origin")
     if origin and origin not in CORS_ALLOWED_ORIGINS:
         raise HTTPException(status_code=403, detail="This website is not allowed to manage this app.")
+
+
+def _create_user_session(username: str) -> str:
+    token = secrets.token_urlsafe(32)
+    with _user_sessions_lock:
+        now = time.time()
+        expired = [key for key, (_, expiry) in _user_sessions.items() if expiry <= now]
+        for key in expired:
+            _user_sessions.pop(key, None)
+        _user_sessions[token] = (username, now + _user_session_ttl)
+    return token
+
+
+def _require_user_session(request: Request) -> str:
+    _require_local_admin_request(request)
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(status_code=401, detail="Sign in before viewing or saving user tokens.")
+    with _user_sessions_lock:
+        session = _user_sessions.get(token)
+        if not session or session[1] <= time.time():
+            _user_sessions.pop(token, None)
+            raise HTTPException(status_code=401, detail="Your sign-in expired. Sign in again to access user tokens.")
+        username = session[0]
+    state = _load_admin_state()
+    user = next((item for item in state["users"] if item.casefold() == username.casefold()), None)
+    inactive = {item.casefold() for item in state["inactive_users"]}
+    if not user or user.casefold() in inactive:
+        with _user_sessions_lock:
+            _user_sessions.pop(token, None)
+        raise HTTPException(status_code=403, detail="This user is inactive or no longer allowed.")
+    return user
 
 
 def _require_admin_session(request: Request) -> str:
@@ -219,7 +352,7 @@ app = FastAPI(title="Service GUID Processor")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(CORS_ALLOWED_ORIGINS),
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
     allow_private_network=True,
 )
@@ -401,17 +534,19 @@ def _build_failure_pivot(
             'The worksheet must contain a "Reason" or "failure_reason" column.'
         )
     failure_reason_column = headers.get(_normalise_header("failure_reason"), -1)
-    counts_by_date: dict[date, dict[str, int]] = {}
+    counts_by_date: dict[date | None, dict[str, int]] = {}
     for row_index in range(header_row + 1, len(values)):
         row = values[row_index]
         if not any(value not in (None, "") for value in row):
             continue
         raw_date = row[date_column] if date_column < len(row) else ""
-        if raw_date in (None, ""):
-            raise WorkbookExportError(
-                f"Missing Date in Google Sheet row {row_index + 1}."
-            )
-        current_date = _parse_sheet_date(raw_date, row_index + 1)
+        current_date = (
+            _parse_sheet_date(raw_date, row_index + 1)
+            if raw_date not in (None, "")
+            else None
+        )
+        if current_date is None and (date_from or date_to):
+            continue
         if date_from and current_date < date_from:
             continue
         if date_to and current_date > date_to:
@@ -445,22 +580,27 @@ def _build_failure_pivot(
         reason: sum(daily_counts.get(reason, 0) for daily_counts in counts_by_date.values())
         for reason in reasons
     }
+    sorted_counts = sorted(
+        counts_by_date.items(),
+        key=lambda item: (item[0] is None, item[0] or date.min),
+    )
     rows = [
         {
-            "date": current_date.isoformat(),
+            "date": current_date.isoformat() if current_date else "Undated",
             "counts": daily_counts,
             "total": sum(daily_counts.values()),
         }
-        for current_date, daily_counts in sorted(counts_by_date.items())
+        for current_date, daily_counts in sorted_counts
     ]
+    dated_rows = [current_date for current_date, _ in sorted_counts if current_date is not None]
     return {
         "reasons": reasons,
         "rows": rows,
         "grand_totals": grand_totals,
         "overall_total": sum(grand_totals.values()),
         "record_count": sum(row["total"] for row in rows),
-        "min_date": rows[0]["date"] if rows else "",
-        "max_date": rows[-1]["date"] if rows else "",
+        "min_date": dated_rows[0].isoformat() if dated_rows else "",
+        "max_date": dated_rows[-1].isoformat() if dated_rows else "",
     }
 
 
@@ -515,8 +655,8 @@ def _read_google_sheet_values(action: str) -> list[list[Any]]:
 
 def _build_sheet_report(
     values: list[list[Any]],
-    date_from: date,
-    date_to: date,
+    date_from: date | None,
+    date_to: date | None,
     document_number: str = "",
 ) -> tuple[list[str], list[list[Any]]]:
     header_row, headers, headers_created = _find_sheet_header(
@@ -554,12 +694,18 @@ def _build_sheet_report(
         if not any(value not in (None, "") for value in row):
             continue
         raw_date = row[date_column] if date_column < len(row) else ""
-        if raw_date in (None, ""):
-            raise WorkbookExportError(
-                f"Missing Date in Google Sheet row {row_index + 1}."
-            )
-        current_date = _parse_sheet_date(raw_date, row_index + 1)
-        if current_date < date_from or current_date > date_to:
+        current_date = None
+        if raw_date not in (None, ""):
+            try:
+                current_date = _parse_sheet_date(raw_date, row_index + 1)
+            except WorkbookExportError:
+                if date_from or date_to:
+                    raise
+        elif date_from or date_to:
+            continue
+        if current_date and date_from and current_date < date_from:
+            continue
+        if current_date and date_to and current_date > date_to:
             continue
         if document_number_query:
             raw_document_number = (
@@ -574,7 +720,8 @@ def _build_sheet_report(
             row[index] if index < len(row) else ""
             for index in range(column_count)
         ]
-        report_row[date_column] = current_date.isoformat()
+        if current_date:
+            report_row[date_column] = current_date.isoformat()
         if reason_column >= 0 and failure_reason_column >= 0:
             reason = _extract_failure_message(report_row[reason_column]).strip()
             failure_reason = _extract_failure_message(
@@ -590,11 +737,8 @@ def _load_filtered_report(
     date_from: date | None,
     date_to: date | None,
     document_number: str = "",
-) -> tuple[date, date, list[str], list[list[Any]]]:
-    current_date = date.today()
-    start_date = date_from or current_date
-    end_date = date_to or current_date
-    if start_date > end_date:
+) -> tuple[date | None, date | None, list[str], list[list[Any]]]:
+    if date_from and date_to and date_from > date_to:
         raise HTTPException(
             status_code=400,
             detail="Date From must be on or before Date To.",
@@ -603,13 +747,13 @@ def _load_filtered_report(
         values = _read_google_sheet_values("read report data")
         headers, rows = _build_sheet_report(
             values,
-            start_date,
-            end_date,
+            date_from,
+            date_to,
             document_number,
         )
     except WorkbookExportError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    return start_date, end_date, headers, rows
+    return date_from, date_to, headers, rows
 
 
 def _append_results_to_csv(
@@ -1269,6 +1413,250 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/api/ui-settings")
+def get_ui_settings() -> dict[str, Any]:
+    return _load_admin_state()["settings"]
+
+
+@app.get("/api/users/active")
+def get_active_users(request: Request) -> dict[str, list[str]]:
+    _require_local_admin_request(request)
+    state = _load_admin_state()
+    inactive = {name.casefold() for name in state["inactive_users"]}
+    return {"users": [name for name in state["users"] if name.casefold() not in inactive]}
+
+
+@app.get("/api/azure-tokens")
+def get_azure_tokens(request: Request) -> dict[str, list[dict[str, str]]]:
+    _require_user_session(request)
+    state = _load_admin_state()
+    saved = _load_azure_token_store()
+    return {
+        "users": [
+            {
+                "name": name,
+                "token": saved.get(name.casefold(), {}).get("token", ""),
+                "updated_at": saved.get(name.casefold(), {}).get("updated_at", ""),
+            }
+            for name in state["users"]
+        ]
+    }
+
+
+@app.post("/api/azure-tokens")
+async def save_azure_token(request: Request) -> dict[str, str]:
+    session_user = _require_user_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Azure token details must be valid JSON.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Azure token details must be an object.")
+    name = _normalize_user_name(payload.get("name"))
+    token = payload.get("token")
+    if not name or not isinstance(token, str) or not token.strip() or len(token) > 16_384:
+        raise HTTPException(status_code=400, detail="A valid user name and Azure token are required.")
+    with _admin_state_lock:
+        state = _load_admin_state()
+        user = next((item for item in state["users"] if item.casefold() == session_user.casefold()), None)
+        if not user:
+            raise HTTPException(status_code=404, detail="Your user is not in the application user list.")
+        if user.casefold() in {item.casefold() for item in state["inactive_users"]}:
+            raise HTTPException(status_code=403, detail="Your user is inactive and cannot save a token.")
+        if name.casefold() != user.casefold():
+            raise HTTPException(status_code=403, detail="You can save a token only for the signed-in user.")
+    with _azure_token_store_lock:
+        saved = _load_azure_token_store()
+        updated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        saved[user.casefold()] = {"token": token.strip(), "updated_at": updated_at}
+        _save_azure_token_store(saved)
+    return {"name": user, "updated_at": updated_at}
+
+
+@app.post("/api/user/login")
+async def user_login(request: Request) -> dict[str, str]:
+    _require_local_admin_request(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Enter a valid user name.") from exc
+    name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
+    if not name:
+        raise HTTPException(status_code=400, detail="Enter your name.")
+    state = _load_admin_state()
+    user = next((item for item in state["users"] if item.casefold() == name.casefold()), None)
+    if not user:
+        raise HTTPException(status_code=401, detail="This name is not on the allowed users list.")
+    if user.casefold() in {item.casefold() for item in state["inactive_users"]}:
+        raise HTTPException(status_code=403, detail="This user is inactive. Ask an admin to activate the account.")
+    return {"username": user, "session_token": _create_user_session(user)}
+
+
+@app.post("/api/user/validate")
+async def validate_user(request: Request) -> dict[str, Any]:
+    _require_local_admin_request(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Cached user details must be valid JSON.") from exc
+    name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
+    state = _load_admin_state()
+    user = next((item for item in state["users"] if item.casefold() == name.casefold()), None)
+    is_active = bool(user) and user.casefold() not in {item.casefold() for item in state["inactive_users"]}
+    return {
+        "valid": is_active,
+        "username": user or "",
+        "active": is_active,
+        "session_token": _create_user_session(user) if is_active and user else "",
+    }
+
+
+@app.post("/api/admin/login")
+async def admin_login(request: Request) -> dict[str, Any]:
+    _require_local_admin_request(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Login details must be valid JSON.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Login details must be a JSON object.")
+    username = str(payload.get("username", ""))
+    password = str(payload.get("password", ""))
+    state = _load_admin_state()
+    if username != state["username"] or not _password_matches(password, state["password"]):
+        raise HTTPException(status_code=401, detail="Username or password is incorrect.")
+    token = secrets.token_urlsafe(32)
+    with _admin_state_lock:
+        _admin_sessions[token] = time.time() + _admin_session_ttl
+    return {"session_token": token, "settings": state["settings"]}
+
+
+@app.get("/api/admin/settings")
+def get_admin_settings(request: Request) -> dict[str, Any]:
+    _require_admin_session(request)
+    return _load_admin_state()["settings"]
+
+
+@app.get("/api/admin/users")
+def get_admin_users(request: Request) -> dict[str, list[dict[str, Any]]]:
+    _require_admin_session(request)
+    return {"users": _admin_user_records(_load_admin_state())}
+
+
+@app.post("/api/admin/users")
+async def add_admin_user(request: Request) -> dict[str, Any]:
+    _require_admin_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="User details must be valid JSON.") from exc
+    name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
+    if not name:
+        raise HTTPException(status_code=400, detail="Enter a user name.")
+    with _admin_state_lock:
+        state = _load_admin_state()
+        if any(user.casefold() == name.casefold() for user in state["users"]):
+            raise HTTPException(status_code=409, detail="That user is already allowed.")
+        if len(state["users"]) >= 100:
+            raise HTTPException(status_code=409, detail="The allowed user list is full.")
+        state["users"].append(name)
+        _persist_admin_state(state)
+    return {"users": _admin_user_records(state)}
+
+
+@app.post("/api/admin/users/remove")
+async def remove_admin_user(request: Request) -> dict[str, list[dict[str, Any]]]:
+    _require_admin_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="User details must be valid JSON.") from exc
+    name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
+    if not name:
+        raise HTTPException(status_code=400, detail="Choose a user name to remove.")
+    with _admin_state_lock:
+        state = _load_admin_state()
+        state["users"] = [user for user in state["users"] if user.casefold() != name.casefold()]
+        state["inactive_users"] = [user for user in state["inactive_users"] if user.casefold() != name.casefold()]
+        _persist_admin_state(state)
+        with _azure_token_store_lock:
+            saved_tokens = _load_azure_token_store()
+            if saved_tokens.pop(name.casefold(), None) is not None:
+                _save_azure_token_store(saved_tokens)
+    return {"users": _admin_user_records(state)}
+
+
+@app.post("/api/admin/users/status")
+async def set_admin_user_status(request: Request) -> dict[str, Any]:
+    _require_admin_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="User status details must be valid JSON.") from exc
+    name = _normalize_user_name(payload.get("name") if isinstance(payload, dict) else None)
+    active = payload.get("active") if isinstance(payload, dict) else None
+    if not name or not isinstance(active, bool):
+        raise HTTPException(status_code=400, detail="Choose a user and an Active or Inactive status.")
+    with _admin_state_lock:
+        state = _load_admin_state()
+        user = next((item for item in state["users"] if item.casefold() == name.casefold()), None)
+        if not user:
+            raise HTTPException(status_code=404, detail="That user is no longer on the allowed list.")
+        inactive = [item for item in state["inactive_users"] if item.casefold() != user.casefold()]
+        if not active:
+            inactive.append(user)
+        state["inactive_users"] = inactive
+        _persist_admin_state(state)
+    return {"users": _admin_user_records(state)}
+
+
+@app.post("/api/admin/logout")
+def admin_logout(request: Request) -> dict[str, str]:
+    token = _require_admin_session(request)
+    with _admin_state_lock:
+        _admin_sessions.pop(token, None)
+    return {"status": "Signed out."}
+
+
+@app.put("/api/admin/settings")
+async def update_admin_settings(request: Request) -> dict[str, Any]:
+    _require_admin_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Settings must be valid JSON.") from exc
+    settings = _sanitize_admin_settings(payload)
+    with _admin_state_lock:
+        state = _load_admin_state()
+        state["settings"] = settings
+        _persist_admin_state(state)
+    return settings
+
+
+@app.post("/api/admin/change-password")
+async def change_admin_password(request: Request) -> dict[str, str]:
+    token = _require_admin_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Password details must be valid JSON.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Password details must be a JSON object.")
+    current_password = str(payload.get("current_password", ""))
+    new_password = str(payload.get("new_password", ""))
+    if len(new_password) < 8:
+        raise HTTPException(status_code=400, detail="New password must be at least 8 characters.")
+    with _admin_state_lock:
+        state = _load_admin_state()
+        if not _password_matches(current_password, state["password"]):
+            raise HTTPException(status_code=400, detail="Current password is incorrect.")
+        state["password"] = _password_record(new_password)
+        _persist_admin_state(state)
+        _admin_sessions.clear()
+        _admin_sessions[token] = time.time() + _admin_session_ttl
+    return {"status": "Password updated."}
+
+
 @app.get("/api/azure-token-helper/download")
 def download_azure_token_helper() -> Response:
     package = BytesIO()
@@ -1368,8 +1756,8 @@ def sheet_report(
         "headers": headers,
         "rows": rows,
         "record_count": len(rows),
-        "date_from": start_date.isoformat(),
-        "date_to": end_date.isoformat(),
+        "date_from": start_date.isoformat() if start_date else "",
+        "date_to": end_date.isoformat() if end_date else "",
     }
 
 
@@ -1395,14 +1783,19 @@ def export_sheet_report(
     date_column = sheet_headers[_normalise_header("Date")]
     for row in rows:
         output_row = list(row)
-        output_row[date_column] = date.fromisoformat(output_row[date_column])
+        try:
+            output_row[date_column] = date.fromisoformat(str(output_row[date_column]))
+        except (TypeError, ValueError):
+            pass
         worksheet.append(output_row)
-        worksheet.cell(worksheet.max_row, date_column + 1).number_format = "yyyy-mm-dd"
+        if isinstance(output_row[date_column], date):
+            worksheet.cell(worksheet.max_row, date_column + 1).number_format = "yyyy-mm-dd"
     worksheet.freeze_panes = "A2"
     worksheet.auto_filter.ref = worksheet.dimensions
     buffer = BytesIO()
     workbook.save(buffer)
-    filename = f"service-guid-report-{start_date.isoformat()}-to-{end_date.isoformat()}.xlsx"
+    range_label = f"{start_date.isoformat() if start_date else 'all'}-to-{end_date.isoformat() if end_date else 'all'}"
+    filename = f"service-guid-report-{range_label}.xlsx"
     return Response(
         content=buffer.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -107,6 +107,7 @@ tr[data-ok="1"] td:first-child{box-shadow:inset 3px 0 var(--ok)}tr[data-ok="0"] 
 .pivot-grid th:first-child,.pivot-grid td:first-child{position:sticky;left:0;text-align:left;background:var(--surface);z-index:1}.pivot-grid thead th:first-child{background:var(--soft);z-index:2}
 .pivot-grid tfoot{font-weight:800}.pivot-grid tfoot td,.pivot-grid tfoot td:first-child{background:var(--primary-soft);color:var(--text)}
 .report-grid table{table-layout:fixed}.report-grid th,.report-grid td{padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#user-token-table{min-width:760px}#user-token-table .user-token-value{max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:clip;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
 .empty-pivot,.empty-report{text-align:center;color:var(--muted);padding:28px!important}
 .table-state{text-align:center;color:var(--muted);padding:24px!important}.loading-indicator{display:inline-block;width:15px;height:15px;margin-right:9px;vertical-align:-3px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:spin .75s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -147,7 +148,7 @@ body{--rw:72px}body.pinned{--rw:236px}
 .drawer.open{transform:none;visibility:visible;transition-delay:0s}
 .drawer header{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
 .drawer-body{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:18px}
-.drawer .open-stagger,.drawer.open .life,.drawer.open #start-form{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.drawer.open #life-azure{animation-delay:.06s}.drawer.open #start-form{animation-delay:.12s}
+.drawer .open-stagger,.drawer.open .life,.drawer.open #start-form{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.drawer.open #start-form{animation-delay:.12s}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 .lives{display:grid;gap:12px}.life{padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 .life-top{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:8px}.life-top b{color:var(--text)}
@@ -156,18 +157,23 @@ body{--rw:72px}body.pinned{--rw:236px}
 .toast{z-index:70}
 .azure-actions{display:flex;align-items:center;gap:6px}
 .azure-actions button{display:inline-flex;align-items:center;gap:7px;padding:7px 12px}.azure-actions svg{width:16px;height:16px}
-.azure-local-helper{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-.azure-local-helper button{padding:6px 10px}
-#azure-generate-quick{background:var(--primary-soft);border-color:transparent;color:var(--primary)}#azure-generate-quick:hover:not(:disabled){background:var(--primary);color:#fff}
-:root[data-theme=dark] #azure-generate-quick:hover:not(:disabled){color:#04201d}
-.brand{position:relative}
+.azure-actions{flex-wrap:wrap;min-width:0}
+.azure-actions>label{margin:0 2px 0 0;white-space:nowrap}
+.azure-actions>input{width:min(220px,34vw);padding:6px 9px}
+.azure-actions button{padding:6px 10px}
+.azure-countdown{display:inline-grid;place-items:center;min-width:58px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--soft);font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace}
+#generate-azure-token svg{width:16px;height:16px;color:var(--muted)}
+#generate-azure-token[data-token-state=generating] svg,#generate-azure-token[data-token-state=active] svg{color:#eab308}
+#generate-azure-token[data-token-state=expired] svg,#generate-azure-token[data-token-state=error] svg{color:var(--bad)}
+#generate-azure-token{display:inline-flex;align-items:center;gap:6px}
+#azure-auto-toggle[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.user-switch-cancel{width:100%}
 .side:not(.open) .brand{gap:2px;padding-left:0;padding-right:0}
 .side:not(.open) .brand .logo{width:26px;height:26px}
-.admin-trigger{position:absolute;right:0;top:3px;width:27px;height:27px;padding:0;border:1px solid #36b775;background:#116b43;color:#fff;border-radius:999px;display:grid;place-items:center;z-index:2}
-.side:not(.open) .admin-trigger{position:static;width:20px;height:20px;flex:none}
+.admin-trigger{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:1px solid #36b775;border-radius:9px;background:#116b43;color:#fff;text-align:left;font-weight:700}
 .admin-trigger:hover:not(:disabled){background:#168653;color:#fff}
-.admin-trigger i{width:8px;height:8px;border-radius:50%;background:#8df0ae;box-shadow:0 0 0 3px #ffffff22}
-.admin-trigger{position:static;flex:none}
+.admin-trigger i{width:9px;height:9px;flex:none;border-radius:50%;background:#8df0ae;box-shadow:0 0 0 3px #ffffff22}
+.side:not(.open) .admin-trigger{justify-content:center;padding:9px 10px}
 .admin-window.login-only .admin-live{display:none}
 .admin-window.login-only #admin-title{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .admin-window.login-only .admin-header{justify-content:flex-end;padding:10px 12px 0;border:0}
@@ -181,11 +187,20 @@ body{--rw:72px}body.pinned{--rw:236px}
 .admin-body{overflow:auto;padding:18px;display:grid;gap:14px}
 .admin-login{width:min(390px,100%);margin:auto;display:grid;gap:12px}
 .admin-message{min-height:20px;margin:0;color:var(--muted);font-size:12.5px}.admin-message:empty{display:none}.admin-message.error-text{color:var(--bad)!important}.admin-message.success-text{color:var(--ok)!important}
+.user-login-overlay{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:16px;background:#071011b8;backdrop-filter:blur(5px)}
+.user-login-window{width:min(360px,100%);padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0007}
+.user-login-window h2{margin:0 0 16px;font-size:19px}
+.user-login-form{display:grid;gap:12px}.user-login-form label{margin:0}.user-login-form button{width:100%}
+.user-login-message{min-height:18px;margin:10px 0 0;color:var(--muted);font-size:12.5px}.user-login-message:empty{display:none}.user-login-message.error-text{color:var(--bad)}
+body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-events:none;opacity:.35}
 .admin-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.admin-toolbar .grow{margin-left:auto}
 .admin-global{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .admin-global button{white-space:normal;min-height:40px}
 .admin-section{border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .admin-section>h3{padding:10px 13px;background:var(--soft);font-size:13px}
+.admin-user-add{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;padding:12px}
+.admin-user-add label{margin:0}.admin-user-list{display:grid;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.admin-user-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.admin-user-row span{overflow-wrap:anywhere}
 .admin-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
 .admin-check{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 12px;background:var(--surface);font-size:12.5px;color:var(--text);margin:0}
 .admin-check input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--primary)}
@@ -197,18 +212,59 @@ body{--rw:72px}body.pinned{--rw:236px}
 .admin-locked{cursor:not-allowed!important;opacity:.48!important}
 [data-admin-icon-hidden="true"]{display:none!important}
 @media(max-width:650px){.admin-global{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-password{grid-template-columns:1fr}.admin-password button{width:100%}.admin-control-grid{grid-template-columns:1fr}.admin-toolbar .grow{display:none}}
+
+/* ---- admin console v2 ---- */
+.adm{width:min(1040px,100%);height:min(680px,92vh);display:flex;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0007;overflow:hidden}
+.adm.login{width:min(390px,100%);height:auto}.adm.login .adm-nav{display:none}
+.adm-nav{width:200px;flex:none;background:var(--rail);padding:18px 12px;display:flex;flex-direction:column;gap:6px}
+.adm-brand{display:flex;align-items:center;gap:10px;padding:0 6px 14px;color:#fff;font-weight:700}
+.adm-brand i{width:8px;height:8px;border-radius:50%;background:#4ade80}
+.adm-nav button{border:0;background:none;color:var(--rail-t);text-align:left;padding:10px 12px;border-radius:10px}
+.adm-nav button:hover:not(.on){background:#ffffff12;color:#fff}
+.adm-nav button.on{background:#2dd4bf1f;color:#5eead4;box-shadow:inset 3px 0 #2dd4bf}
+.adm-main{flex:1;min-width:0;padding:20px 24px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.adm-head{display:flex;align-items:center;gap:12px}.adm-head h2{margin-right:auto;font-size:20px}
+.adm-pane{display:grid;gap:14px}
+.adm-presets{display:flex;gap:10px}
+.adm-pre{flex:1;text-align:left;white-space:normal;padding:10px 14px}
+.adm-pre b{display:block;font-size:13.5px}.adm-pre span{font-size:12px;color:var(--muted);font-weight:400}
+.adm-pre.on{border-color:var(--primary);background:var(--primary-soft)}
+.adm-cols{display:grid;grid-template-columns:290px 1fr;gap:14px;align-items:start}
+.adm-stack{display:grid;gap:14px}
+.adm-card{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.adm-card h3{padding:10px 14px;background:var(--soft);font-size:13px}
+.adm-card h4{margin:0;padding:6px 14px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--line);background:var(--bg)}
+.adm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 14px;border-top:1px solid var(--line);font-size:13px}
+.adm-row label{margin:0}
+.adm-seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.adm-seg button{border:0;border-radius:0;padding:4px 10px;font-size:12px;background:var(--surface);color:var(--muted)}
+.adm-seg .ok{background:var(--primary-soft);color:var(--primary)}.adm-seg .no{background:var(--bad-soft);color:var(--bad)}.adm-seg .hd{background:var(--soft);color:var(--text)}
+.adm-tg{flex:none;width:36px;height:20px;padding:0;border-radius:99px;border:0;background:var(--line);position:relative}
+.adm-tg::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.adm-tg[aria-checked=true]{background:var(--primary)}.adm-tg[aria-checked=true]::after{transform:translateX(16px)}
+.adm-log{display:flex;gap:12px;padding:8px 14px;border-top:1px solid var(--line);font-size:12.5px}.adm-log time{width:150px;flex:none;color:var(--muted)}
+.adm select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;font:inherit}
+#maint-banner{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#fdebd0;color:#7a4300;font-weight:600}
+[data-admin-hidden="true"]{display:none!important}
+@media(max-width:760px){.adm{flex-direction:column;height:92vh}.adm-nav{width:auto;flex-direction:row;overflow:auto}.adm-cols{grid-template-columns:1fr}.adm-presets{flex-wrap:wrap}}
+
+html:not(.admin-ready) .app{visibility:hidden}
+[data-admin-hidden="true"]{display:none!important}
 </style>
 </head>
-<body>
+<body class="user-login-active">
 <div class="app">
 <aside class="side">
-  <div class="brand"><div class="logo">G</div><div class="lbl"><b>Service GUID</b><span>Batch processor</span></div><button type="button" id="admin-trigger" class="admin-trigger" aria-label="Open admin control panel"><i aria-hidden="true"></i></button></div>
+  <div class="brand"><div class="logo">G</div><div class="lbl"><b>Service GUID</b><span>Batch processor</span></div></div>
   <nav class="view-tabs" aria-label="Application views"><span class="nav-ind" aria-hidden="true"></span>
     <button type="button" id="processor-tab" class="active" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Processor</span></button>
     <button type="button" id="dashboard-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Dashboard</span></button>
     <button type="button" id="report-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></svg><span class="lbl">Report</span></button>
+    <button type="button" id="tokens-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65M18 5l3 3M15 8l2 2"/></svg><span class="lbl">User tokens</span></button>
   </nav>
   <div class="side-foot">
+    <button type="button" id="switch-user" title="Switch user"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="10" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg><span class="lbl">Switch user</span></button>
+    <button type="button" id="admin-trigger" class="admin-trigger" aria-label="Open admin control panel" title="Open admin control panel" hidden><i aria-hidden="true"></i><span class="lbl">Admin panel</span></button>
     <button type="button" id="cred-btn" aria-haspopup="dialog" aria-expanded="false" title="Credentials"><span class="kwrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65M18 5l3 3M15 8l2 2"/></svg><i class="dot" data-level="bad"></i></span><span class="lbl">Credentials</span></button>
     <button type="button" id="theme-toggle" title="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="lbl">Theme</span></button>
     <button type="button" id="pin" aria-pressed="false" title="Keep the sidebar open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z"/></svg><span class="lbl">Pin sidebar</span></button>
@@ -218,11 +274,28 @@ body{--rw:72px}body.pinned{--rw:236px}
 <main>
   <div class="page-head"><div><h1 id="page-title">Processor</h1></div></div>
 
+
   <section class="card panel">
       <div id="processor-view" data-admin-page="processor">
       <div class="toolbar">
         <div class="left"><h2>Input data</h2><span id="input-count" class="muted small"></span></div>
-        <div class="azure-actions" role="group" aria-label="Azure token"><span class="muted small">Azure token</span><button type="button" id="azure-generate-quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span class="t">Generate</span></button><button type="button" id="azure-copy-quick" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span class="t">Copy</span></button></div>
+        <div class="azure-actions" role="group" aria-label="Azure token">
+          <label for="azure-token">Azure token</label>
+          <input id="azure-token" type="password" autocomplete="off" placeholder="Generate Azure token">
+          <button type="button" id="toggle-azure-token" class="icon" aria-label="Show Azure token" aria-pressed="false" title="Show Azure token">
+            <svg id="show-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg id="hide-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7s-3.6 7-10 7a10.7 10.7 0 0 1-4-.8"></path></svg>
+          </button>
+          <button type="button" id="generate-azure-token" data-token-state="empty">
+            <svg id="azure-flash-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg><span>Generate</span>
+          </button>
+          <output id="azure-countdown" class="azure-countdown" aria-label="Azure token countdown" title="Azure token time remaining">--:--</output>
+          <button type="button" id="azure-auto-toggle" aria-pressed="false">Pause auto</button>
+          <button type="button" id="copy-azure-token" class="icon" aria-label="Copy Azure token" title="Copy Azure token" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+          </button>
+          <button type="button" id="download-azure-token-helper">Download helper</button>
+        </div>
         <input id="result-search" class="search" placeholder="Search any column or response (press /)">
         <div class="tools">
           <button id="start" type="submit" form="start-form" class="icon primary" data-tip="Start processing (Ctrl+Enter)" aria-label="Start processing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"></polygon></svg></button>
@@ -248,7 +321,7 @@ body{--rw:72px}body.pinned{--rw:236px}
 
     <div id="dashboard-view" data-admin-page="dashboard" hidden>
       <div class="dashboard-heading">
-        <div><h2>Failure reasons by date</h2><p>Count of each trimmed reason from the configured data source.</p></div>
+        <div><h2>Failure reasons by date</h2><p>The latest available date is selected by default; clear both dates to view all history.</p></div>
         <button type="button" id="dashboard-refresh">Refresh data</button>
       </div>
       <div class="dashboard-filters">
@@ -263,7 +336,7 @@ body{--rw:72px}body.pinned{--rw:236px}
 
     <div id="report-view" data-admin-page="report" hidden>
       <div class="dashboard-heading">
-        <div><h2>Processing report</h2><p>All spreadsheet rows for the selected date range.</p></div>
+        <div><h2>Processing report</h2><p>The latest available date is selected by default; clear both dates to view all history.</p></div>
         <div class="tools"><button type="button" id="report-refresh">Refresh data</button><button type="button" id="report-download" class="primary">Download Excel</button></div>
       </div>
       <div class="dashboard-filters">
@@ -275,6 +348,15 @@ body{--rw:72px}body.pinned{--rw:236px}
       <p id="report-message" role="status" aria-live="polite"></p>
       <div class="report-grid"><table id="report-table"><thead></thead><tbody></tbody></table></div>
     </div>
+
+    <div id="tokens-view" data-admin-page="tokens" hidden>
+      <div class="dashboard-heading">
+        <div><h2>User Azure tokens</h2><p>Generate saves a token for the signed-in user. All signed-in users can view every latest token.</p></div>
+        <button type="button" id="tokens-refresh">Refresh tokens</button>
+      </div>
+      <p id="tokens-message" role="status" aria-live="polite"></p>
+      <div class="report-grid"><table id="user-token-table"><thead><tr><th>User</th><th>Latest token (first 20 characters)</th><th>Updated</th><th></th></tr></thead><tbody><tr><td colspan="4">Open this screen to load tokens.</td></tr></tbody></table></div>
+    </div>
   </section>
 </main>
 </div>
@@ -282,7 +364,7 @@ body{--rw:72px}body.pinned{--rw:236px}
 <aside id="cred-drawer" class="drawer" role="dialog" aria-modal="false" aria-labelledby="cred-title">
   <header><h2 id="cred-title">Credentials</h2><span class="pill" id="token-pill">Not saved</span><button type="button" id="cred-close" class="icon" aria-label="Close credentials" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
   <div class="drawer-body">
-    <div class="lives"><div class="life" id="life-bearer" data-level="bad"><div class="life-top"><span>Bearer token</span><b>Not set</b></div><div class="lifebar"><i></i></div></div><div class="life" id="life-azure" data-level="bad"><div class="life-top"><span>Azure token</span><b>Not set</b></div><div class="lifebar"><i></i></div></div></div>
+    <div class="lives"><div class="life" id="life-bearer" data-level="bad"><div class="life-top"><span>Bearer token</span><b>Not set</b></div><div class="lifebar"><i></i></div></div></div>
     <form id="start-form" autocomplete="off">
       <div class="g-auth">
         <div>
@@ -294,24 +376,6 @@ body{--rw:72px}body.pinned{--rw:236px}
               <svg id="hide-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
             </button>
             <button type="button" id="save-token">Save</button>
-          </div>
-        </div>
-        <div>
-          <label for="azure-token">Azure token</label>
-          <div class="azure-token-wrap">
-            <input id="azure-token" type="password" autocomplete="off" placeholder="Generate Azure token">
-            <button type="button" id="toggle-azure-token" class="icon" aria-label="Show Azure token" aria-pressed="false" title="Show Azure token">
-              <svg id="show-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              <svg id="hide-azure-token-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8"></path></svg>
-            </button>
-            <button type="button" id="copy-azure-token" class="icon" aria-label="Copy Azure token" title="Copy Azure token" disabled>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
-            </button>
-            <button type="button" id="generate-azure-token">Generate</button>
-          </div>
-          <div class="azure-local-helper">
-            <button type="button" id="download-azure-token-helper">Download helper</button>
-            
           </div>
         </div>
       </div>
@@ -327,40 +391,41 @@ body{--rw:72px}body.pinned{--rw:236px}
   </div>
 </aside>
 <div id="toast" class="toast"></div>
+<div id="user-login-overlay" class="user-login-overlay">
+  <section class="user-login-window" role="dialog" aria-modal="true" aria-labelledby="user-login-title">
+    <h2 id="user-login-title">Enter your name</h2>
+    <form id="user-login-form" class="user-login-form">
+      <label id="user-login-label" for="user-login-name">Your Name</label>
+      <input id="user-login-name" name="name" placeholder="Your Name" autocomplete="name" maxlength="80" required>
+      <select id="user-login-select" aria-label="Choose an active user" hidden required></select>
+      <button type="submit" class="primary">Continue</button>
+      <button type="button" id="switch-user-cancel" class="user-switch-cancel" hidden>Cancel</button>
+    </form>
+    <p id="user-login-message" class="user-login-message" role="status" aria-live="polite"></p>
+  </section>
+</div>
 <div id="admin-overlay" class="admin-overlay" hidden>
-  <section class="admin-window" role="dialog" aria-modal="true" aria-labelledby="admin-title">
-    <header class="admin-header"><span class="admin-live"><i></i> Admin</span><h2 id="admin-title">Sign in</h2><button type="button" id="admin-close" class="icon" aria-label="Close admin panel">×</button></header>
-    <div class="admin-body">
-      <form id="admin-login-form" class="admin-login">
-        <div><label for="admin-username">Username</label><input id="admin-username" autocomplete="username" value="admin" required></div>
+  <section class="adm login" role="dialog" aria-modal="true" aria-label="Admin console">
+    <aside class="adm-nav">
+      <div class="adm-brand"><i></i>Admin console</div>
+      <button type="button" data-tab="controls" class="on">Controls</button>
+      <button type="button" data-tab="maintenance">Maintenance</button>
+      <button type="button" data-tab="security">Security</button>
+      <button type="button" data-tab="audit">Audit log</button>
+      <button type="button" id="admin-logout" style="margin-top:auto">Sign out</button>
+    </aside>
+    <div class="adm-main">
+      <div class="adm-head"><h2 id="admin-title">Sign in</h2><button type="button" id="admin-close" class="icon" aria-label="Close admin panel">&times;</button></div>
+      <form id="admin-login-form" style="display:grid;gap:12px">
+        <div><label for="admin-username">Username</label><input id="admin-username" autocomplete="username" required></div>
         <div><label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" required></div>
         <button type="submit" class="primary">Sign in</button>
       </form>
       <div id="admin-content" hidden>
-        <div class="admin-toolbar">
-          <label class="admin-freeze"><input id="admin-freeze-all" type="checkbox"> Freeze all app buttons</label>
-          <span class="grow"></span><button type="button" id="admin-logout">Sign out</button>
-        </div>
-        <div class="admin-global">
-          <button type="button" data-admin-global="pages-on">Enable all pages</button>
-          <button type="button" data-admin-global="pages-off">Disable all pages</button>
-          <button type="button" data-admin-global="icons-on">Show all icons</button>
-          <button type="button" data-admin-global="icons-off">Hide all icons</button>
-          <button type="button" data-admin-global="buttons-on">Enable all buttons</button>
-          <button type="button" data-admin-global="buttons-off">Disable all buttons</button>
-          <button type="button" data-admin-global="unfreeze">Unfreeze all buttons</button>
-        </div>
-        <section class="admin-section"><h3>Page visibility</h3><div id="admin-page-controls" class="admin-control-grid"></div></section>
-        <section class="admin-section"><h3>Icon visibility</h3><div id="admin-icon-controls" class="admin-control-grid"></div></section>
-        <section class="admin-section"><h3>Button management</h3><div id="admin-button-controls" class="admin-control-grid"></div></section>
-        <section class="admin-section"><h3>Change admin password</h3>
-          <form id="admin-password-form" class="admin-password">
-            <label>Current password<input id="admin-current-password" type="password" autocomplete="curr" required></label>
-            <label>New password<input id="admin-new-password" type="password" autocomplete="new-password" minlength="8" required></label>
-            <label>Confirm password<input id="admin-confirm-password" type="password" autocomplete="new-password" minlength="8" required></label>
-            <button type="submit" class="primary">Update password</button>
-          </form>
-        </section>
+        <div id="adm-controls" class="adm-pane" data-pane="controls"></div>
+        <div id="adm-maintenance" class="adm-pane" data-pane="maintenance" hidden></div>
+        <div id="adm-security" class="adm-pane" data-pane="security" hidden></div>
+        <div id="adm-audit" class="adm-pane" data-pane="audit" hidden></div>
       </div>
       <p id="admin-message" class="admin-message" role="status" aria-live="polite"></p>
     </div>
@@ -369,19 +434,53 @@ body{--rw:72px}body.pinned{--rw:236px}
 
 <script>
   const $ = id => document.getElementById(id); let jobId = null, socket = null, toastTimer, dashboardController = null, reportController = null, dashboardLoaded = false, reportLoaded = false, tablePasteLocked = false, statusFilter = "";
-  let adminSettings = { pages: { processor: true, dashboard: true, report: true }, icons: {}, buttons: {}, freeze_all: false };
+  let tokensLoaded = false;
+  let adminSettings = { pages: { processor: true, dashboard: true, report: true, tokens: true }, icons: {}, buttons: {}, freeze_all: false };
   const guidRowsByValue = new Map();
   const PROCESSING_REGIONS = {
     BD: { organization: "U002", group: "D600", source: "D600" },
     PK: { organization: "U001", group: "D601", source: "D601" },
   };
-  let selectedRegion = "BD";
+  let selectedRegion = "BD", dashboardDefaultDateSet = false, reportDefaultDateSet = false, currentDataMaxDate = "";
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-  const LOCAL_API_BASE = "http://127.0.0.1:8000";
+  const userSessionStore = {
+    get() { try { return sessionStorage.getItem("sgp-user-session") || ""; } catch { return ""; } },
+    set(value) { try { value ? sessionStorage.setItem("sgp-user-session", value) : sessionStorage.removeItem("sgp-user-session"); } catch {} },
+  };
+  let adminAuthenticated = false;
+  const isUzairUser = () => (store.get("sgp-user-name") || "").trim().toLowerCase() === "uzair.azam";
+  const isAdminUser = () => isUzairUser() && adminAuthenticated;
+  function setInitialDataDate(dateValue) {
+    if (!dateValue) return;
+    currentDataMaxDate = dateValue;
+    if (!dashboardDefaultDateSet) {
+      $("date-from").value = dateValue;
+      $("date-to").value = dateValue;
+      dashboardDefaultDateSet = true;
+    }
+    if (!reportDefaultDateSet) {
+      $("report-date-from").value = dateValue;
+      $("report-date-to").value = dateValue;
+      reportDefaultDateSet = true;
+    }
+  }
+  const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:8000" : location.origin;
   const LOCAL_TOKEN_HELPER_URL = "http://127.0.0.1:8765";
-  const isLocalPage = ["localhost", "127.0.0.1"].includes(location.hostname);
-  function apiUrl(path) { return `${LOCAL_API_BASE}${path}`; }
-  function adminApiUrl(path) { return `${location.origin}${path}`; }
+  const isLocalPage = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+  function apiUrl(path) { return API_BASE + path; }
+  async function appFetch(path, options = {}) {
+    try {
+      return await fetch(apiUrl(path), options);
+    } catch (error) {
+      if (error && error.name === "AbortError") throw error;
+      if (error instanceof TypeError) {
+        throw new TypeError(isLocalPage
+          ? "Could not connect to the local processing app. Start it on this PC and try again."
+          : "Cannot reach the server. Please try again.");
+      }
+      throw error;
+    }
+  }
   function setProcessingRegion(region) {
     const codes = PROCESSING_REGIONS[region];
     if (!codes) return;
@@ -397,22 +496,22 @@ body{--rw:72px}body.pinned{--rw:236px}
     button.addEventListener("click", () => setProcessingRegion(button.dataset.region));
   });
   setProcessingRegion(selectedRegion);
-  function localDateString() { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`; }
-  $("date-from").value = localDateString(); $("date-to").value = localDateString();
-  $("report-date-from").value = localDateString(); $("report-date-to").value = localDateString();
+  $("date-from").value = ""; $("date-to").value = "";
+  $("report-date-from").value = ""; $("report-date-to").value = "";
 
   function showError(text) { $("message").textContent = text || ""; if (text) showToast(text, "error"); }
-  function showToast(text, type = "success") { const t = $("toast"); t.textContent = text; t.className = `toast show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "toast", 3500); }
+  function showToast(text, type = "success") { const t = $("toast"); t.textContent = text; t.className = `toast show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "toast", type === "error" ? Math.max(6000, String(text).length * 70) : 3500); }
   function escapeHtml(v) { return String(v).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;" }[c])); }
   function setActiveView(view) {
-    if (adminSettings.pages[view] === false) return;
-    ["processor", "dashboard", "report"].forEach(name => {
+    if (!isAdminUser() && adminSettings.pages[view] === false) return;
+    ["processor", "dashboard", "report", "tokens"].forEach(name => {
       $(`${name}-view`).hidden = name !== view;
       $(`${name}-tab`).classList.toggle("active", name === view);
       $(`${name}-tab`).setAttribute("aria-selected", String(name === view));
     });
     if (view === "dashboard" && !dashboardLoaded) loadDashboard();
     if (view === "report" && !reportLoaded) loadReport();
+    if (view === "tokens" && !tokensLoaded) loadUserTokens();
   }
   function appendPivotCell(row, value, tag = "td") {
     const cell = document.createElement(tag); cell.textContent = String(value); row.appendChild(cell); return cell;
@@ -481,7 +580,8 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("reason-chart-bars").replaceChildren();
     if (from && to && from > to) {
       $("dashboard-message").textContent = "Date From must be on or before Date To.";
-      $("dashboard-message").classList.add("error-text"); $("dashboard-refresh").disabled = false; return;
+      $("dashboard-message").classList.add("error-text"); $("dashboard-refresh").disabled = false;
+      setTableStatus("pivot-table", "Select a valid date range.", { error: true }); $("dashboard-count").textContent = ""; return;
     }
     const controller = dashboardController = new AbortController();
     const params = new URLSearchParams(); if (from) params.set("date_from", from); if (to) params.set("date_to", to);
@@ -491,9 +591,19 @@ body{--rw:72px}body.pinned{--rw:236px}
     setTableStatus("pivot-table", "Loading failure reasons…", { loading: true });
     try {
       const query = params.toString();
-      const response = await fetch(apiUrl(`/api/dashboard${query ? `?${query}` : ""}`), { cache: "no-store", signal: controller.signal });
+      const response = await appFetch(`/api/dashboard${query ? `?${query}` : ""}`, { cache: "no-store", signal: controller.signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not load dashboard data.");
+      if (!dashboardDefaultDateSet) {
+        if (!from && !to && data.max_date) {
+          setInitialDataDate(data.max_date);
+          dashboardLoaded = false;
+          await loadDashboard();
+          return;
+        }
+        dashboardDefaultDateSet = true;
+      }
+      if (data.max_date) currentDataMaxDate = data.max_date;
       renderPivot(data); dashboardLoaded = true;
       $("dashboard-message").textContent = `Dashboard updated for ${from || "earliest date"} to ${to || "latest date"}.`;
     } catch (error) {
@@ -526,6 +636,60 @@ body{--rw:72px}body.pinned{--rw:236px}
     }
     $("report-count").textContent = `${data.record_count} record(s)`;
   }
+  function renderUserTokens(users) {
+    const body = $("user-token-table").tBodies[0];
+    body.replaceChildren();
+    users.forEach((user, index) => {
+      const row = document.createElement("tr");
+      appendPivotCell(row, user.name);
+      const tokenCell = document.createElement("td");
+      tokenCell.className = "user-token-value";
+      tokenCell.textContent = user.token ? user.token.slice(0, 20) : "No token generated";
+      row.appendChild(tokenCell);
+      appendPivotCell(row, user.updated_at ? new Date(user.updated_at).toLocaleString() : "—");
+      const actionCell = document.createElement("td");
+      if (user.token) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.id = `copy-user-token-${index + 1}`;
+        button.textContent = "Copy";
+        button.title = `Copy ${user.name}'s Azure token`;
+        button.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(user.token); showToast(`${user.name}'s token copied.`); }
+          catch { showError("Could not copy the token. Check clipboard permissions."); }
+        });
+        actionCell.appendChild(button);
+      }
+      row.appendChild(actionCell);
+      body.appendChild(row);
+    });
+    if (!users.length) {
+      const row = document.createElement("tr"), cell = appendPivotCell(row, "No users are configured.");
+      cell.colSpan = 4; body.appendChild(row);
+    }
+    collectAdminTargets();
+    applyAdminSettings();
+  }
+  async function loadUserTokens() {
+    const button = $("tokens-refresh");
+    button.disabled = true;
+    $("tokens-message").textContent = "Loading latest tokens…";
+    $("tokens-message").classList.remove("error-text");
+    try {
+      const response = await appFetch("/api/azure-tokens", {
+        cache: "no-store",
+        headers: userSessionStore.get() ? { Authorization: `Bearer ${userSessionStore.get()}` } : {},
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "Could not load user tokens.");
+      renderUserTokens(data.users || []);
+      tokensLoaded = true;
+      $("tokens-message").textContent = "Only the latest token per user is kept; no token history is stored.";
+    } catch (error) {
+      $("tokens-message").textContent = error.message || "Could not load user tokens.";
+      $("tokens-message").classList.add("error-text");
+    } finally { button.disabled = false; }
+  }
   function reportQuery() {
     const params = new URLSearchParams();
     if ($("report-date-from").value) params.set("date_from", $("report-date-from").value);
@@ -537,13 +701,10 @@ body{--rw:72px}body.pinned{--rw:236px}
     const from = $("report-date-from").value, to = $("report-date-to").value;
     if (reportController) reportController.abort();
     reportController = null;
-    if (!from || !to) {
-      $("report-message").textContent = "Select both Date From and Date To.";
-      $("report-message").classList.add("error-text"); $("report-refresh").disabled = false; return;
-    }
-    if (from > to) {
+    if (from && to && from > to) {
       $("report-message").textContent = "Date From must be on or before Date To.";
-      $("report-message").classList.add("error-text"); $("report-refresh").disabled = false; return;
+      $("report-message").classList.add("error-text"); $("report-refresh").disabled = false;
+      setTableStatus("report-table", "Select a valid date range.", { error: true }); $("report-count").textContent = ""; return;
     }
     const controller = reportController = new AbortController();
     $("report-message").textContent = "Loading data…";
@@ -551,11 +712,29 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("report-count").textContent = "Loading…";
     setTableStatus("report-table", "Loading processing report…", { loading: true });
     try {
-      const response = await fetch(apiUrl(`/api/report?${reportQuery()}`), { cache: "no-store", signal: controller.signal });
+      if (!reportDefaultDateSet && !from && !to && !$('report-document-number').value.trim()) {
+        let latestDate = currentDataMaxDate;
+        if (!latestDate) {
+          const dateResponse = await appFetch("/api/dashboard", { cache: "no-store", signal: controller.signal });
+          const dateData = await dateResponse.json();
+          if (!dateResponse.ok) throw new Error(dateData.detail || "Could not load current data date.");
+          latestDate = dateData.max_date || "";
+          currentDataMaxDate = latestDate;
+        }
+        if (latestDate) {
+          setInitialDataDate(latestDate);
+          reportLoaded = false;
+          await loadReport();
+          return;
+        }
+        reportDefaultDateSet = true;
+      }
+      const response = await appFetch(`/api/report?${reportQuery()}`, { cache: "no-store", signal: controller.signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not load report data.");
       renderReport(data); reportLoaded = true;
-      $("report-message").textContent = `Report updated for ${data.date_from} to ${data.date_to}.`;
+      const range = from || to ? `${from || "earliest date"} to ${to || "latest date"}` : "all dates";
+      $("report-message").textContent = `Report updated for ${range}.`;
     } catch (error) {
       if (error.name === "AbortError") return;
       setTableStatus("report-table", error.message || "Could not load report data.", { error: true });
@@ -567,20 +746,20 @@ body{--rw:72px}body.pinned{--rw:236px}
   }
   async function downloadReport() {
     const from = $("report-date-from").value, to = $("report-date-to").value;
-    if (!from || !to || from > to) {
+    if (from && to && from > to) {
       $("report-message").textContent = "Select a valid Date From and Date To range before downloading.";
       $("report-message").classList.add("error-text"); return;
     }
     const button = $("report-download"); button.disabled = true;
     try {
-      const response = await fetch(apiUrl(`/api/report/export?${reportQuery()}`), { cache: "no-store" });
+      const response = await appFetch(`/api/report/export?${reportQuery()}`, { cache: "no-store" });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.detail || "Could not export report.");
       }
       const blob = await response.blob(), url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.href = url; link.download = `service-guid-report-${from}-to-${to}.xlsx`;
+      link.href = url; link.download = `service-guid-report-${from || "all"}-to-${to || "all"}.xlsx`;
       document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
       $("report-message").textContent = "Excel report downloaded.";
       $("report-message").classList.remove("error-text");
@@ -592,19 +771,22 @@ body{--rw:72px}body.pinned{--rw:236px}
   $("processor-tab").onclick = () => setActiveView("processor");
   $("dashboard-tab").onclick = () => setActiveView("dashboard");
   $("report-tab").onclick = () => setActiveView("report");
+  $("tokens-tab").onclick = () => setActiveView("tokens");
   $("dashboard-refresh").onclick = () => loadDashboard();
   $("report-refresh").onclick = () => loadReport();
+  $("tokens-refresh").onclick = () => loadUserTokens();
   $("report-download").onclick = () => downloadReport();
-  ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { dashboardLoaded = false; loadDashboard(); }));
-  ["report-date-from", "report-date-to"].forEach(id => $(id).addEventListener("change", () => { reportLoaded = false; loadReport(); }));
+  ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { dashboardDefaultDateSet = true; dashboardLoaded = false; loadDashboard(); }));
+  ["report-date-from", "report-date-to"].forEach(id => $(id).addEventListener("change", () => { reportDefaultDateSet = true; reportLoaded = false; loadReport(); }));
   let reportSearchTimer;
   $("report-document-number").addEventListener("input", () => {
     clearTimeout(reportSearchTimer);
     reportSearchTimer = setTimeout(() => { reportLoaded = false; loadReport(); }, 300);
   });
   function gridValues() { return [...document.querySelectorAll('#guid-rows input[data-field="serviceguid"]')].map(i => i.value.trim()).filter(Boolean); }
+  function uniqueGuids() { const seen = new Set(); return gridValues().filter(value => { const key = value.toUpperCase(); if (seen.has(key)) return false; seen.add(key); return true; }); }
   function updateCount() {
-    const n = new Set(gridValues()).size;
+    const n = new Set(gridValues().map(value => value.toUpperCase())).size;
     $("input-count").textContent = n ? `${$("guid-rows").rows.length} rows · ${n} unique GUIDs` : "";
     $("clear-table").hidden = ![...$("guid-rows").querySelectorAll("input")].some(input => input.value.trim());
     $("empty").hidden = !$("clear-table").hidden;
@@ -621,7 +803,7 @@ body{--rw:72px}body.pinned{--rw:236px}
   function rebuildGuidRowsByValue() {
     guidRowsByValue.clear();
     document.querySelectorAll('#guid-rows input[data-field="serviceguid"]').forEach(input => {
-      const guid = input.value.trim();
+      const guid = input.value.trim().toUpperCase();
       if (guid) {
         const rows = guidRowsByValue.get(guid) || [];
         rows.push(input.closest("tr"));
@@ -736,7 +918,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("live-status").textContent = data.state === "processing" ? "In progress" : data.state === "completed" ? "Complete" : data.state;
     $("live-status").dataset.state = data.state;
     resultsToRender.forEach(r => {
-      const rows = guidRowsByValue.get(r.serviceGUID.trim()) || [];
+      const rows = guidRowsByValue.get(String(r.serviceGUID || "").trim().toUpperCase()) || [];
       const resp = r.DisplayResponse || r.Response || "", ok = r.Status === "Success";
       rows.forEach(row => {
         row.dataset.response = r.Response || resp; row.dataset.status = r.Status; row.dataset.ok = ok ? "1" : "0";
@@ -771,50 +953,83 @@ body{--rw:72px}body.pinned{--rw:236px}
   $("save-token").onclick = () => { const t = $("token").value.trim(); if (!t) return showError("Enter a token before saving it."); store.set("service-guid-bearer-token", t); updateTokenPill(); showToast("Token saved for future requests."); };
   let azureTokenExpiresAt = 0;
   let azureTokenExpiryTimer = null;
-  const updateAzureTokenExpiry = () => {
-    refreshCreds();
-    if (azureTokenExpiresAt <= Date.now() && azureTokenExpiryTimer) {
-      clearInterval(azureTokenExpiryTimer);
-      azureTokenExpiryTimer = null;
+  let azureAutoRetryTimer = null, azureAutoPaused = false;
+  const azureGenerateButton = $("generate-azure-token");
+  function updateAzureTokenExpiry() {
+    if (!azureTokenExpiresAt) { $("azure-countdown").textContent = "--:--"; return; }
+    const seconds = Math.max(0, Math.ceil((azureTokenExpiresAt - Date.now()) / 1000));
+    $("azure-countdown").textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+    if (seconds > 0) { azureGenerateButton.dataset.tokenState = "active"; return; }
+    azureGenerateButton.dataset.tokenState = "expired";
+    if (!azureAutoPaused && !azureGenerateButton.disabled && !azureAutoRetryTimer) {
+      azureAutoRetryTimer = setTimeout(() => { azureAutoRetryTimer = null; generateAzureToken(true); }, 1000);
     }
-  };
+  }
   const startAzureTokenExpiry = () => {
     azureTokenExpiresAt = Date.now() + 59 * 60 * 1000;
     if (azureTokenExpiryTimer) clearInterval(azureTokenExpiryTimer);
+    if (azureAutoRetryTimer) clearTimeout(azureAutoRetryTimer);
+    azureAutoRetryTimer = null;
     updateAzureTokenExpiry();
     azureTokenExpiryTimer = setInterval(updateAzureTokenExpiry, 1000);
   };
-  $("generate-azure-token").onclick = async event => {
-    const button = event.currentTarget;
+  async function generateAzureToken(automatic = false) {
+    const button = azureGenerateButton;
+    if (button.disabled) return;
     button.disabled = true;
-    button.textContent = "Generating...";
+    button.dataset.tokenState = "generating";
     try {
       const tokenUrl = isLocalPage
-        ? `${LOCAL_API_BASE}/api/azure-token`
-        : `${LOCAL_TOKEN_HELPER_URL}/api/azure-token`;
+        ? apiUrl("/api/azure-token")
+        : LOCAL_TOKEN_HELPER_URL + "/api/azure-token";
       const response = await fetch(tokenUrl, { method: "POST" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not generate Azure Token.");
-      if (typeof data.access_token !== "string" || !data.access_token) {
-        throw new Error("The Azure token response did not contain an access token.");
-      }
+      if (typeof data.access_token !== "string" || !data.access_token) throw new Error("The Azure token response did not contain an access token.");
       $("azure-token").value = data.access_token;
       $("copy-azure-token").disabled = false;
       startAzureTokenExpiry();
+      const userName = store.get("sgp-user-name") || "";
+      try {
+        const savedResponse = await appFetch("/api/azure-tokens", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(userSessionStore.get() ? { Authorization: `Bearer ${userSessionStore.get()}` } : {}),
+          },
+          body: JSON.stringify({ name: userName, token: data.access_token }),
+        });
+        const savedData = await savedResponse.json().catch(() => ({}));
+        if (!savedResponse.ok) throw new Error(savedData.detail || "Could not save this user's token.");
+        if ($("tokens-view").hidden) tokensLoaded = false;
+        else loadUserTokens();
+      } catch (saveError) {
+        const message = `Token generated, but its server copy could not be updated: ${saveError.message || "save failed"}`;
+        if (automatic) showToast(message, "warning"); else showError(message);
+      }
     } catch (error) {
       const message = error instanceof TypeError
         ? isLocalPage
           ? "Could not reach the Azure CLI on this PC. Start the local app at http://127.0.0.1:8000, then try again."
           : "Could not connect to the local helper. Open http://127.0.0.1:8765/health on this PC. If it will not load, rerun install-azure-token-helper.cmd and share the startup error. If it shows status ok, allow local network access for this site in your browser settings, then reload."
         : error instanceof Error ? error.message : "Could not generate Azure Token.";
-      showError(message);
-    } finally {
-      button.disabled = false;
-      button.textContent = "Generate";
-    }
+      button.dataset.tokenState = azureTokenExpiresAt > Date.now() ? "active" : $("azure-token").value ? "expired" : "error";
+      if (automatic) {
+        showToast("Automatic Azure token renewal failed. Retrying in 30 seconds.", "warning");
+        if (!azureAutoPaused) azureAutoRetryTimer = setTimeout(() => { azureAutoRetryTimer = null; generateAzureToken(true); }, 30000);
+      } else showError(message);
+    } finally { button.disabled = false; }
+  }
+  azureGenerateButton.onclick = () => generateAzureToken(false);
+  $("azure-auto-toggle").onclick = event => {
+    azureAutoPaused = !azureAutoPaused;
+    event.currentTarget.textContent = azureAutoPaused ? "Resume auto" : "Pause auto";
+    event.currentTarget.setAttribute("aria-pressed", String(azureAutoPaused));
+    if (azureAutoPaused && azureAutoRetryTimer) { clearTimeout(azureAutoRetryTimer); azureAutoRetryTimer = null; }
+    if (!azureAutoPaused && azureTokenExpiresAt <= Date.now() && azureTokenExpiresAt) updateAzureTokenExpiry();
   };
   $("download-azure-token-helper").onclick = () => {
-    window.location.href = new URL("/api/azure-token-helper/download", window.location.origin).href;
+    window.location.href = apiUrl("/api/azure-token-helper/download");
   };
   $("toggle-azure-token").onclick = () => {
     const visible = $("azure-token").type === "password";
@@ -839,7 +1054,11 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("copy-azure-token").disabled = !$("azure-token").value;
     azureTokenExpiresAt = 0;
     if (azureTokenExpiryTimer) clearInterval(azureTokenExpiryTimer);
+    if (azureAutoRetryTimer) clearTimeout(azureAutoRetryTimer);
     azureTokenExpiryTimer = null;
+    azureAutoRetryTimer = null;
+    azureGenerateButton.dataset.tokenState = "empty";
+    updateAzureTokenExpiry();
   });
   $("token").value = store.get("service-guid-bearer-token") || ""; updateTokenPill();
   $("token").addEventListener("input", () => setTokenExpired(false));
@@ -858,7 +1077,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("clear-table").disabled = true;
     try {
       if (jobId && !$("cancel").disabled) {
-        const response = await fetch(apiUrl(`/api/jobs/${encodeURIComponent(jobId)}/cancel`), { method: "POST" });
+        const response = await appFetch(`/api/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.detail || "The active job could not be cancelled.");
       }
@@ -887,7 +1106,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     e.preventDefault(); showError("");
     const processingCodes = PROCESSING_REGIONS[selectedRegion];
     if (!processingCodes) return showError("Error While Parsing the data");
-    const token = $("token").value.trim(), direct = [...new Set(gridValues())].join("\n");
+    const token = $("token").value.trim(), direct = uniqueGuids().join("\n");
     const populatedRows = [...$("guid-rows").rows].map((row, index) => ({
       index: index + 1, date: row.querySelector('[data-field="Date"]').value.trim(), serviceguid: row.querySelector('[data-field="serviceguid"]').value.trim()
     })).filter(row => row.date || row.serviceguid);
@@ -910,36 +1129,52 @@ body{--rw:72px}body.pinned{--rw:236px}
     form.append("organization_code", processingCodes.organization); form.append("group_code", processingCodes.group); form.append("source_code", processingCodes.source);
     $("start").disabled = true; $("clear-table").disabled = true; lockFirstCell(true);
     try {
-      const response = await fetch(apiUrl("/api/jobs"), { method: "POST", body: form });
+      const response = await appFetch("/api/jobs", { method: "POST", body: form });
       const data = await response.json(); if (!response.ok) throw new Error(data.detail);
       connect(data.job_id);
-    } catch (err) { showError(err.message); $("start").disabled = false; $("clear-table").disabled = false; lockFirstCell(false); }
+    } catch (err) {
+      const message = err.message || "The processing request failed.";
+      showError(message);
+      $("start").disabled = false; $("clear-table").disabled = false; lockFirstCell(false);
+    }
   };
   function connect(id) {
     jobId = id; $("cancel").disabled = false;
     const socketUrl = new URL(apiUrl(`/ws/jobs/${encodeURIComponent(id)}`));
     socketUrl.protocol = socketUrl.protocol === "https:" ? "wss:" : "ws:";
     socket = new WebSocket(socketUrl);
-    socket.onmessage = event => { const data = JSON.parse(event.data); render(data); if (data.state === "completed" || data.state === "cancelled") socket.close(); };
-    socket.onerror = () => showError("Live progress connection failed. Refresh to reconnect.");
+    socket.onmessage = event => { const data = JSON.parse(event.data); render(data); if ((data.state === "completed" || data.state === "cancelled") && data.workbook_status !== "saving") socket.close(); };
+    socket.onerror = () => showError(isLocalPage ? "Could not connect to the local processing app. Start it on this PC and try again." : "Cannot reach the server. Please try again.");
   }
-  $("cancel").onclick = async () => { if (jobId) await fetch(apiUrl(`/api/jobs/${jobId}/cancel`), { method: "POST" }); };
+  $("cancel").onclick = async () => {
+    if (!jobId) return;
+    try { await appFetch(`/api/jobs/${jobId}/cancel`, { method: "POST" }); }
+    catch (error) { showError(error.message); }
+  };
   $("download").onclick = () => {
     const rows = [...$("guid-rows").rows].map(row => [...row.querySelectorAll("input")].map(input => input.value).concat(row.dataset.status || "", row.dataset.response || ""));
-    const csv = [[...INPUT_FIELDS, "Status", "Response"], ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const csv = [[...INPUT_FIELDS, "Status", "Response"], ...rows].map(row => row.map(value => `"${String(value).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a"); link.href = url; link.download = "service-guid-results.csv"; document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   $("retry").onclick = async () => {
-    const response = await fetch(apiUrl(`/api/jobs/${jobId}/retry`), { method: "POST" }); const data = await response.json();
+    let response;
+    try { response = await appFetch(`/api/jobs/${jobId}/retry`, { method: "POST" }); }
+    catch (error) { showError(error.message); return; }
+    const data = await response.json();
     if (!response.ok) return showError(data.detail);
-    $("completion").textContent = ""; $("retry").hidden = true; connect(data.job_id);
+    $("completion").textContent = ""; $("retry").hidden = true; $("start").disabled = true; lockFirstCell(true); connect(data.job_id);
   };
 
   // ---- Template extras (UI only; processing logic above is unchanged) ----
-  const PAGES = { processor: ["Processor", "Paste rows, validate them, and send each service GUID for processing."], dashboard: ["Dashboard", "See which failure reasons occur on which dates."], report: ["Report", "Browse, filter, and export every processed record."] };
-  Object.keys(PAGES).forEach(name => $(`${name}-tab`).addEventListener("click", () => { $("page-title").textContent = PAGES[name][0]; $("page-sub").textContent = PAGES[name][1]; }));
+  const PAGES = { processor: ["Processor", "Paste rows, validate them, and send each service GUID for processing."], dashboard: ["Dashboard", "See which failure reasons occur on which dates."], report: ["Report", "Browse, filter, and export every processed record."], tokens: ["User tokens", "View each user's latest Azure token."] };
+  function syncPageHead(view) {
+    $("page-title").textContent = PAGES[view][0];
+    const pageSub = $("page-sub");
+    if (pageSub) pageSub.textContent = PAGES[view][1];
+  }
+  syncPageHead("processor");
   const syncThemeButton = () => $("theme-toggle").querySelector(".lbl").textContent = document.documentElement.dataset.theme === "dark" ? "Light theme" : "Dark theme";
   $("theme-toggle").onclick = () => { const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; store.set("sgp-theme", next); syncThemeButton(); };
   syncThemeButton();
@@ -951,6 +1186,7 @@ body{--rw:72px}body.pinned{--rw:236px}
     $("progress-card").style.setProperty("--okp", ok + "%"); $("progress-card").style.setProperty("--donep", done + "%");
   };
   document.addEventListener("keydown", event => {
+    if (document.body.classList.contains("user-login-active")) return;
     const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
     if (event.key === "/" && !typing) { event.preventDefault(); setActiveView("processor"); $("result-search").focus(); }
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !$("start").disabled) {
@@ -963,7 +1199,7 @@ body{--rw:72px}body.pinned{--rw:236px}
   let openTimer, closeTimer;
   const setOpen = on => { clearTimeout(openTimer); clearTimeout(closeTimer); side.classList.toggle("open", on || document.body.classList.contains("pinned")); };
   const wantOpen = () => { clearTimeout(closeTimer); clearTimeout(openTimer); openTimer = setTimeout(() => setOpen(true), 90); };
-  const wantClose = delay => { clearTimeout(openTimer); clearTimeout(closeTimer); closeTimer = setTimeout(() => setOpen(false), delay ?? 420); };
+  const wantClose = delay => { clearTimeout(openTimer); clearTimeout(closeTimer); closeTimer = setTimeout(() => { if (!side.matches(":hover")) setOpen(false); }, delay ?? 420); };
   side.addEventListener("mouseenter", wantOpen); side.addEventListener("mouseleave", () => wantClose());
   side.addEventListener("focusin", wantOpen); side.addEventListener("focusout", e => { if (!side.contains(e.relatedTarget)) wantClose(200); });
   function setPinned(on) {
@@ -978,12 +1214,13 @@ body{--rw:72px}body.pinned{--rw:236px}
     ind.style.setProperty("--w", b.offsetWidth + "px"); ind.style.setProperty("--h", b.offsetHeight + "px");
   }
   moveIndicator(); addEventListener("resize", moveIndicator); document.fonts?.ready.then(moveIndicator);
-  const baseSetActiveView = setActiveView, VIEW_ORDER = ["processor", "dashboard", "report"]; let currentView = "processor";
+  const baseSetActiveView = setActiveView, VIEW_ORDER = ["processor", "dashboard", "report", "tokens"]; let currentView = "processor";
   setActiveView = function (view) {
-    if (adminSettings.pages[view] === false) return;
+    if (!isAdminUser() && adminSettings.pages[view] === false) return;
     if (view === currentView) return baseSetActiveView(view);
     document.documentElement.style.setProperty("--dir", VIEW_ORDER.indexOf(view) > VIEW_ORDER.indexOf(currentView) ? 1 : -1);
     currentView = view;
+    syncPageHead(view);
     const swap = () => { baseSetActiveView(view); moveIndicator(); };
     if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(swap);
     else { swap(); const el = $(`${view}-view`); el.classList.remove("view-enter"); void el.offsetWidth; el.classList.add("view-enter"); }
@@ -1011,279 +1248,376 @@ body{--rw:72px}body.pinned{--rw:236px}
   }
   let lastLevel = null;
   function refreshCreds() {
-    const azureToken = $("azure-token").value.trim();
-    const rows = { bearer: life($("token").value.trim(), "Not set"), azure: life(azureToken, "Not generated") };
-    if (azureToken && azureTokenExpiresAt) {
-      const remaining = Math.max(0, azureTokenExpiresAt - Date.now());
-      const seconds = Math.ceil(remaining / 1000);
-      const minutesText = String(Math.floor(seconds / 60)).padStart(2, "0");
-      const secondsText = String(seconds % 60).padStart(2, "0");
-      rows.azure = {
-        level: remaining === 0 ? "bad" : remaining < 300000 ? "warn" : "ok",
-        text: `Expires in ${minutesText}:${secondsText}`,
-        pct: remaining / (59 * 60 * 1000) * 100,
-      };
-    }
+    const rows = { bearer: life($("token").value.trim(), "Not set") };
     for (const [k, v] of Object.entries(rows)) { const el = $(`life-${k}`); el.dataset.level = v.level; el.querySelector("b").textContent = v.text; el.querySelector("i").style.width = v.pct + "%"; }
-    const level = rows.bearer.level === "bad" ? "bad" : rows.azure.level === "ok" && rows.bearer.level === "ok" ? "ok" : "warn";
+    const level = rows.bearer.level === "bad" ? "bad" : "ok";
     credBtn.querySelector(".dot").dataset.level = level;
     credBtn.querySelector(".lbl").textContent = `Credentials · ${selectedRegion}`;
-    credBtn.title = `Credentials: Bearer ${rows.bearer.text.toLowerCase()}, Azure ${rows.azure.text.toLowerCase()}`;
-    if (lastLevel && lastLevel !== "bad" && level === "bad") { setDrawer(true); showToast("Bearer token expired. Paste a new one."); }
+    credBtn.title = `Bearer token: ${rows.bearer.text.toLowerCase()}`;
+    if (lastLevel && lastLevel !== "bad" && level === "bad" && rows.bearer.text === "Expired") { setDrawer(true); showToast("Bearer token expired. Paste a new one."); }
     lastLevel = level;
   }
-  ["token", "azure-token"].forEach(id => $(id).addEventListener("input", refreshCreds));
-  ["save-token", "generate-azure-token"].forEach(id => $(id).addEventListener("click", () => { [400, 1500, 4000].forEach(ms => setTimeout(refreshCreds, ms)); }));
+  $("token").addEventListener("input", refreshCreds);
+  $("save-token").addEventListener("click", () => setTimeout(refreshCreds, 250));
   document.querySelectorAll(".region-option").forEach(b => b.addEventListener("click", refreshCreds));
   setInterval(refreshCreds, 5000); refreshCreds();
   if (!$("token").value.trim()) setTimeout(() => setDrawer(true), 500);   // first run: ask for the token straight away
-  // ---- Azure token quick actions on the Processor screen (they drive the originals in the drawer) ----
-  const qGen = $("azure-generate-quick"), qCopy = $("azure-copy-quick"), oGen = $("generate-azure-token"), oCopy = $("copy-azure-token");
-  const syncAzureButtons = () => { qGen.disabled = oGen.disabled; qGen.querySelector(".t").textContent = oGen.disabled ? "Generating…" : "Generate"; qCopy.disabled = oCopy.disabled; };
-  qGen.onclick = () => oGen.click(); qCopy.onclick = () => oCopy.click();
-  new MutationObserver(syncAzureButtons).observe(oGen, { attributes: true, childList: true, characterData: true, subtree: true });
-  new MutationObserver(syncAzureButtons).observe(oCopy, { attributes: true });
-  syncAzureButtons();
-
-  // ---- Admin control panel: authenticated controls with server-persisted settings ----
-  const adminOverlay = $("admin-overlay"), adminMessage = $("admin-message");
+  const userLoginOverlay = $("user-login-overlay"), userLoginMessage = $("user-login-message");
+  document.body.classList.add("user-login-active");
+  function setUserLoginMessage(text, isError = false) {
+    userLoginMessage.textContent = text || "";
+    userLoginMessage.classList.toggle("error-text", isError);
+  }
+  let userSwitchMode = false;
+  function setUserLoginMode(switching) {
+    userSwitchMode = switching;
+    $("user-login-title").textContent = switching ? "Switch user" : "Enter your name";
+    $("user-login-label").textContent = switching ? "Choose an active user" : "Your Name";
+    $("user-login-name").hidden = switching;
+    $("user-login-name").required = !switching;
+    $("user-login-select").hidden = !switching;
+    $("user-login-select").required = switching;
+    $("switch-user-cancel").hidden = !switching;
+    if (!switching) $("user-login-select").replaceChildren();
+  }
+  setUserLoginMode(false);
+  function finishUserLogin(name, sessionToken = "") {
+    const oldName = store.get("sgp-user-name") || "";
+    store.set("sgp-user-name", name);
+    if (sessionToken) userSessionStore.set(sessionToken);
+    else if (oldName.trim().toLowerCase() !== String(name).trim().toLowerCase()) userSessionStore.set("");
+    if (!isUzairUser()) adminAuthenticated = false;
+    $("admin-trigger").hidden = !isUzairUser();
+    applyAdminSettings();
+    setUserLoginMode(false);
+    userLoginOverlay.hidden = true;
+    document.body.classList.remove("user-login-active");
+  }
+  async function openUserSwitcher() {
+    setUserLoginMode(true);
+    userLoginOverlay.hidden = false;
+    document.body.classList.add("user-login-active");
+    setUserLoginMessage("Loading active users...");
+    try {
+      const response = await appFetch("/api/users/active", { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "Could not load active users.");
+      const select = $("user-login-select");
+      select.replaceChildren(...data.users.map(name => {
+        const option = document.createElement("option");
+        option.value = name; option.textContent = name;
+        return option;
+      }));
+      const currentName = store.get("sgp-user-name");
+      if (currentName && data.users.includes(currentName)) select.value = currentName;
+      if (!data.users.length) throw new Error("No active users are available.");
+      setUserLoginMessage("");
+      select.focus({ preventScroll: true });
+    } catch (error) {
+      setUserLoginMessage(error.message, true);
+    }
+  }
+  $("switch-user").addEventListener("click", openUserSwitcher);
+  $("switch-user-cancel").addEventListener("click", () => {
+    if (!userSwitchMode) return;
+    setUserLoginMode(false);
+    userLoginOverlay.hidden = true;
+    document.body.classList.remove("user-login-active");
+  });
+  async function initializeUserLogin() {
+    const cachedName = store.get("sgp-user-name");
+    if (cachedName) {
+      setUserLoginMessage("Checking saved access...");
+      try {
+        const response = await appFetch("/api/user/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: cachedName }),
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const result = await response.json();
+          if (result.valid) {
+            finishUserLogin(result.username || cachedName, result.session_token || "");
+            return;
+          }
+          store.set("sgp-user-name", "");
+          setUserLoginMessage("This name no longer has access. Enter an allowed name.", true);
+        }
+      } catch {
+        finishUserLogin(cachedName);
+        return;
+      }
+    }
+    userLoginOverlay.hidden = false;
+    document.body.classList.add("user-login-active");
+    setTimeout(() => $("user-login-name").focus({ preventScroll: true }), 60);
+  }
+  $("user-login-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    setUserLoginMessage("Checking name...");
+    try {
+      const name = userSwitchMode ? $("user-login-select").value : $("user-login-name").value.trim();
+      const response = await appFetch("/api/user/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || "This name is not allowed.");
+      finishUserLogin(result.username, result.session_token || "");
+    } catch (error) {
+      setUserLoginMessage(error.message, true);
+    }
+  });
+// ---- Admin console v2: grouped controls, presets, maintenance notice, audit log ----
+  const adminOverlay = $("admin-overlay");
   const adminSession = {
     get() { try { return sessionStorage.getItem("sgp-admin-session") || ""; } catch { return ""; } },
-    set(value) { try { value ? sessionStorage.setItem("sgp-admin-session", value) : sessionStorage.removeItem("sgp-admin-session"); } catch {} },
+    set(v) { try { v ? sessionStorage.setItem("sgp-admin-session", v) : sessionStorage.removeItem("sgp-admin-session"); } catch {} },
   };
-  let adminSaveTimer = null;
-  function setAdminMessage(text, level = "") {
-    adminMessage.textContent = text || "";
-    adminMessage.className = `admin-message${level ? ` ${level}-text` : ""}`;
-  }
+  const normAdmin = s => ({ pages: {}, icons: {}, buttons: {}, hidden: {}, freeze_all: false, ...s, maintenance: { on: false, message: "Processing is paused for maintenance.", ...(s && s.maintenance) } });
+  adminSettings = normAdmin(adminSettings);
+  let adminTab = "controls", adminPreset = "custom", adminQuery = "", adminSaveTimer, adminIdle;
+  const TABS = { controls: "Access controls", maintenance: "Maintenance notice", security: "Security", audit: "Audit log" };
+  const auditLog = () => { try { return JSON.parse(store.get("sgp-admin-audit")) || []; } catch { return []; } };
+  function audit(text) { store.set("sgp-admin-audit", JSON.stringify([{ t: new Date().toLocaleString(), text }, ...auditLog()].slice(0, 50))); }
+  function setAdminMessage(text, level = "") { $("admin-message").textContent = text || ""; $("admin-message").className = `admin-message${level ? ` ${level}-text` : ""}`; }
   async function adminRequest(path, options = {}, authorized = true) {
     const headers = new Headers(options.headers || {});
     if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-    if (authorized) {
-      const token = adminSession.get();
-      if (!token) throw new Error("Sign in to the admin panel first.");
-      headers.set("Authorization", `Bearer ${token}`);
-    }
-    const response = await fetch(adminApiUrl(path), { ...options, headers, cache: "no-store" });
+    if (authorized) { const token = adminSession.get(); if (!token) throw new Error("Sign in to the admin panel first."); headers.set("Authorization", `Bearer ${token}`); }
+    const response = await appFetch(path, { ...options, headers, cache: "no-store" });
     const data = await response.json().catch(() => ({}));
-    if (response.status === 404) {
-      throw new Error("The server serving this page does not include the admin API yet. Refresh after the latest deployment completes.");
-    }
+    if (response.status === 404) throw new Error("The server does not include the admin API yet.");
     if (!response.ok) throw new Error(data.detail || "The admin request failed.");
     return data;
   }
   function collectAdminTargets() {
-    const appButtons = [...document.querySelectorAll("button")]
-      .filter(button => button.id !== "admin-trigger" && !button.closest("#admin-overlay"));
-    appButtons.forEach((button, index) => {
-      if (!button.id) button.id = `admin-app-button-${index + 1}`;
-      const key = button.id;
-      const label = button.getAttribute("aria-label") || button.title || button.dataset.tip || button.textContent.trim() || key;
-      button.dataset.adminButtonKey = key;
-      button.dataset.adminButtonLabel = label;
-      [...button.querySelectorAll("svg")].forEach((icon, iconIndex) => {
-        const iconKey = `${key}:${iconIndex + 1}`;
-        icon.dataset.adminIconKey = iconKey;
-        icon.dataset.adminIconLabel = `${label} icon${button.querySelectorAll("svg").length > 1 ? ` ${iconIndex + 1}` : ""}`;
-      });
+    document.querySelectorAll("button").forEach((button, index) => {
+      if (button.id === "admin-trigger" || button.closest("#admin-overlay") || button.closest("#user-login-overlay")) return;
+      if (!button.id) button.id = button.dataset.region ? `region-${button.dataset.region.toLowerCase()}` : `admin-app-button-${index + 1}`;
+      const key = button.id, label = button.getAttribute("aria-label") || button.title || button.dataset.tip || button.textContent.trim() || key;
+      button.dataset.adminButtonKey = key; button.dataset.adminButtonLabel = label;
+      button.querySelectorAll("svg").forEach((icon, i) => { icon.dataset.adminIconKey = `${key}:${i + 1}`; icon.dataset.adminIconLabel = `${label} icon${button.querySelectorAll("svg").length > 1 ? ` ${i + 1}` : ""}`; });
     });
   }
   collectAdminTargets();
-  function checkboxRow(labelText, checked, onChange) {
-    const label = document.createElement("label");
-    label.className = "admin-check";
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.checked = checked;
-    const text = document.createElement("span");
-    text.textContent = labelText;
-    label.append(checkbox, text);
-    checkbox.addEventListener("change", () => onChange(checkbox.checked));
-    return label;
-  }
-  function renderAdminControls() {
-    collectAdminTargets();
-    const pages = Object.entries(PAGES);
-    $("admin-page-controls").replaceChildren(...pages.map(([key, value]) => checkboxRow(
-      value[0], adminSettings.pages[key] !== false, checked => {
-        adminSettings.pages[key] = checked; applyAdminSettings(); queueAdminSave();
-      }
-    )));
-    const icons = [...document.querySelectorAll("svg[data-admin-icon-key]")];
-    $("admin-icon-controls").replaceChildren(...icons.map(icon => checkboxRow(
-      icon.dataset.adminIconLabel, adminSettings.icons[icon.dataset.adminIconKey] !== false, checked => {
-        adminSettings.icons[icon.dataset.adminIconKey] = checked; applyAdminSettings(); queueAdminSave();
-      }
-    )));
-    const buttons = [...document.querySelectorAll("button[data-admin-button-key]")];
-    $("admin-button-controls").replaceChildren(...buttons.map(button => checkboxRow(
-      button.dataset.adminButtonLabel, adminSettings.buttons[button.dataset.adminButtonKey] !== false, checked => {
-        adminSettings.buttons[button.dataset.adminButtonKey] = checked; applyAdminSettings(); queueAdminSave();
-      }
-    )));
-    $("admin-freeze-all").checked = Boolean(adminSettings.freeze_all);
-  }
+  const adminGroup = b => { const p = b.closest("[data-admin-page]"); return p ? PAGES[p.dataset.adminPage][0] : b.closest("#cred-drawer") ? "Credentials" : "Sidebar"; };
+  const maintBanner = document.createElement("div"); maintBanner.id = "maint-banner"; maintBanner.hidden = true; document.querySelector("main").prepend(maintBanner);
   function applyAdminSettings() {
+    const s = adminSettings = normAdmin(adminSettings), m = s.maintenance, admin = isAdminUser();
     document.querySelectorAll("[data-admin-page]").forEach(page => {
-      const enabled = adminSettings.pages[page.dataset.adminPage] !== false;
-      page.hidden = !enabled || page.dataset.adminPage !== currentView;
-      const tab = $(`${page.dataset.adminPage}-tab`);
-      if (tab) tab.hidden = !enabled;
+      const on = admin || s.pages[page.dataset.adminPage] !== false;
+      page.hidden = !on || page.dataset.adminPage !== currentView;
+      const tab = $(`${page.dataset.adminPage}-tab`); if (tab) tab.hidden = !on;
     });
-    document.querySelectorAll("svg[data-admin-icon-key]").forEach(icon => {
-      icon.dataset.adminIconHidden = String(adminSettings.icons[icon.dataset.adminIconKey] === false);
+    document.querySelectorAll("svg[data-admin-icon-key]").forEach(i => { i.dataset.adminIconHidden = String(!admin && s.icons[i.dataset.adminIconKey] === false); });
+    document.querySelectorAll("button[data-admin-button-key]").forEach(b => {
+      const k = b.dataset.adminButtonKey, blocked = !admin && (s.freeze_all || s.buttons[k] === false || Boolean(s.hidden[k]) || (m.on && ["start", "retry"].includes(k)));
+      b.dataset.adminBlocked = String(blocked); b.dataset.adminHidden = String(!admin && Boolean(s.hidden[k]));
+      b.classList.toggle("admin-locked", blocked); b.setAttribute("aria-disabled", String(blocked));
     });
-    document.querySelectorAll("button[data-admin-button-key]").forEach(button => {
-      const blocked = Boolean(adminSettings.freeze_all) || adminSettings.buttons[button.dataset.adminButtonKey] === false;
-      button.dataset.adminBlocked = String(blocked);
-      button.classList.toggle("admin-locked", blocked);
-      button.setAttribute("aria-disabled", String(blocked));
-    });
-    if (typeof currentView !== "undefined" && adminSettings.pages[currentView] === false) {
-      const fallback = Object.keys(PAGES).find(page => adminSettings.pages[page] !== false);
-      if (fallback) setActiveView(fallback);
-    }
+    maintBanner.hidden = admin || !m.on; maintBanner.textContent = m.message;
+    if (!admin && s.pages[currentView] === false) { const fb = Object.keys(PAGES).find(p => s.pages[p] !== false); if (fb) setActiveView(fb); }
     moveIndicator();
   }
-  function queueAdminSave() {
-    clearTimeout(adminSaveTimer);
-    setAdminMessage("Saving changes…");
+  const ADMIN_PRESETS = {
+    operator: s => ({ ...s, pages: { processor: true, dashboard: false, report: false, tokens: false }, buttons: {}, hidden: {}, freeze_all: false, maintenance: { ...s.maintenance, on: false } }),
+    view: s => ({ ...s, pages: { processor: false, dashboard: true, report: true, tokens: true }, buttons: {}, hidden: { start: true, cancel: true, retry: true, "clear-table": true }, freeze_all: false, maintenance: { ...s.maintenance, on: false } }),
+    maintenance: s => ({ ...s, freeze_all: true, maintenance: { ...s.maintenance, on: true } }),
+  };
+  const adminLabel = k => document.querySelector(`[data-admin-button-key="${k}"]`)?.dataset.adminButtonLabel || k;
+  function renderAllowedUsers(users) {
+    const list = $("adm-user-list"); list.replaceChildren();
+    if (!Array.isArray(users) || !users.length) { list.textContent = "No allowed users."; return; }
+    users.forEach(user => {
+      const row = document.createElement("div"); row.className = "adm-row";
+      const label = document.createElement("span"); label.textContent = user.name;
+      const status = document.createElement("select"); status.dataset.userStatus = user.name; status.setAttribute("aria-label", user.name + " status");
+      [["true", "Active"], ["false", "Inactive"]].forEach(([value, text]) => {
+        const option = document.createElement("option"); option.value = value; option.textContent = text; status.append(option);
+      });
+      status.value = String(user.active);
+      const button = document.createElement("button"); button.type = "button"; button.textContent = "Remove"; button.dataset.userRemove = user.name;
+      row.append(label, status, button); list.append(row);
+    });
+  }
+  async function loadAllowedUsers() {
+    try { const result = await adminRequest("/api/admin/users"); renderAllowedUsers(result.users); }
+    catch (error) { $("adm-user-list").textContent = error.message; }
+  }
+  function change(fn, note, preset = "custom") {
+    adminSettings = normAdmin(fn(adminSettings)); adminPreset = preset;
+    applyAdminSettings(); renderAdmin(); queueAdminSave(note);
+  }
+  function queueAdminSave(note) {
+    if (note) audit(note);
+    clearTimeout(adminSaveTimer); setAdminMessage("Saving…");
     adminSaveTimer = setTimeout(async () => {
-      const snapshot = JSON.stringify(adminSettings);
       try {
-        adminSettings = await adminRequest("/api/admin/settings", { method: "PUT", body: snapshot });
-        applyAdminSettings();
-        setAdminMessage("Changes saved.", "success");
-      } catch (error) {
-        setAdminMessage(error.message, "error");
-      }
+        const r = await adminRequest("/api/admin/settings", { method: "PUT", body: JSON.stringify(adminSettings) });
+        const dropped = ["hidden", "maintenance"].filter(k => !(k in r));
+        adminSettings = normAdmin({ ...adminSettings, ...r }); store.set("sgp-admin", JSON.stringify(adminSettings)); applyAdminSettings();
+        setAdminMessage(dropped.length ? `Saved, but the server ignored: ${dropped.join(", ")}. Add them to the backend settings model.` : "Saved.", dropped.length ? "error" : "success");
+        renderAudit();
+      } catch (e) { setAdminMessage(e.message, "error"); }
     }, 220);
   }
-  function setAllAdminControls(section, value) {
-    const keys = section === "pages"
-      ? Object.keys(PAGES)
-      : section === "icons"
-        ? [...document.querySelectorAll("svg[data-admin-icon-key]")].map(icon => icon.dataset.adminIconKey)
-        : [...document.querySelectorAll("button[data-admin-button-key]")].map(button => button.dataset.adminButtonKey);
-    adminSettings[section] = Object.fromEntries(keys.map(key => [key, value]));
-    applyAdminSettings();
-    renderAdminControls();
-    queueAdminSave();
+  const tg = (act, key, on, label) => `<button type="button" class="adm-tg" role="switch" aria-checked="${on}" aria-label="${escapeHtml(label)}" data-act="${act}" data-key="${key}"></button>`;
+  function renderControls() {
+    const s = adminSettings, groups = {};
+    document.querySelectorAll("button[data-admin-button-key]").forEach(b => (groups[adminGroup(b)] ||= []).push(b));
+    const seg = k => { const v = s.hidden[k] ? "hide" : s.buttons[k] === false ? "off" : "on"; return `<div class="adm-seg" role="group" aria-label="${escapeHtml(adminLabel(k))}">${[["on", "ok"], ["off", "no"], ["hide", "hd"]].map(([x, c]) => `<button type="button" class="${v === x ? c : ""}" aria-pressed="${v === x}" data-act="btn" data-key="${k}" data-v="${x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join("")}</div>`; };
+    $("adm-controls").innerHTML = `<div class="adm-presets">${[["operator", "Operator", "Process and download only"], ["view", "View only", "Dashboard and report"], ["maintenance", "Maintenance", "Lock everything, show notice"], ["custom", "Custom", "Your own mix"]].map(([k, t, d]) => `<button type="button" class="adm-pre${adminPreset === k ? " on" : ""}" data-act="preset" data-key="${k}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
+      <input id="adm-search" class="search" style="width:100%" placeholder="Search a screen or button" aria-label="Search controls" value="${escapeHtml(adminQuery)}">
+      <div class="adm-cols"><div class="adm-stack">
+        <div class="adm-card"><h3>Screens</h3>${Object.entries(PAGES).map(([k, v]) => `<div class="adm-row" data-q="${v[0]}"><span>${v[0]}</span>${tg("page", k, s.pages[k] !== false, v[0])}</div>`).join("")}</div>
+        <div class="adm-card"><h3>Icons</h3>${[...document.querySelectorAll("svg[data-admin-icon-key]")].map(i => `<div class="adm-row" data-q="${escapeHtml(i.dataset.adminIconLabel)}"><span>${escapeHtml(i.dataset.adminIconLabel)}</span>${tg("icon", i.dataset.adminIconKey, s.icons[i.dataset.adminIconKey] !== false, i.dataset.adminIconLabel)}</div>`).join("")}</div><div class="adm-card"><h3>Global</h3><div class="adm-row"><span>Freeze all buttons</span>${tg("freeze", "", s.freeze_all, "Freeze all buttons")}</div><div class="adm-row"><span>Maintenance notice</span>${tg("maint", "", s.maintenance.on, "Maintenance notice")}</div></div>
+      </div><div class="adm-card"><h3>Buttons, grouped by screen</h3>${Object.entries(groups).map(([g, bs]) => `<h4>${g}</h4>${bs.map(b => `<div class="adm-row" data-q="${escapeHtml(b.dataset.adminButtonLabel + " " + g)}"><span>${escapeHtml(b.dataset.adminButtonLabel)}</span>${seg(b.dataset.adminButtonKey)}</div>`).join("")}`).join("")}</div></div>`;
+    filterAdmin();
   }
-  function showAdminDashboard(settings) {
-    adminSettings = settings;
-    document.querySelector(".admin-window").classList.remove("login-only");
-    $("admin-title").textContent = "Control panel";
-    $("admin-login-form").hidden = true;
-    $("admin-content").hidden = false;
-    renderAdminControls();
+  function filterAdmin() { const q = adminQuery.trim().toLowerCase(); $("adm-controls").querySelectorAll(".adm-row[data-q]").forEach(r => { r.hidden = Boolean(q) && !r.dataset.q.toLowerCase().includes(q); }); }
+  function renderMaint() {
+    const m = adminSettings.maintenance;
+    $("adm-maintenance").innerHTML = `<div class="adm-card"><h3>Maintenance notice</h3><div class="adm-row"><span>Show banner to all users</span>${tg("maint", "", m.on, "Show banner")}</div><div class="adm-row" style="display:block"><label for="adm-msg">Message</label><input id="adm-msg" value="${escapeHtml(m.message)}"><p class="muted small" style="margin:8px 0 0">Start and Retry lock automatically while the banner is on.</p></div></div>`;
+  }
+  function renderSecurity() {
+    const cur = Number(store.get("sgp-admin-timeout")) || 15;
+    $("adm-security").innerHTML = `<div class="adm-card"><h3>Session</h3><div class="adm-row"><label for="adm-timeout">Auto sign-out after</label><select id="adm-timeout">${[5, 15, 30, 60].map(n => `<option value="${n}"${n === cur ? " selected" : ""}>${n} minutes</option>`).join("")}</select></div><div class="adm-row"><span class="muted">Ctrl+Shift+A opens this panel.</span></div></div>
+      <form id="admin-password-form" class="adm-card"><h3>Change password</h3><div class="adm-row" style="display:grid;grid-template-columns:repeat(3,1fr)"><input type="password" placeholder="Current" aria-label="Current password" autocomplete="current-password" required><input type="password" placeholder="New (8+ characters)" aria-label="New password" minlength="8" autocomplete="new-password" required><input type="password" placeholder="Confirm new" aria-label="Confirm new password" minlength="8" autocomplete="new-password" required></div><div class="adm-row"><button type="submit" class="primary">Update password</button></div></form><div class="adm-card"><h3>Allowed users</h3><form id="adm-user-add-form" class="adm-row"><input id="adm-user-name" maxlength="80" placeholder="Add a user name" required><button type="submit" class="primary">Add user</button></form><div id="adm-user-list"></div></div>`;
+  }
+  function renderAudit() {
+    const l = auditLog();
+    $("adm-audit").innerHTML = `<div class="adm-card"><h3>Recent changes</h3>${l.length ? l.map(x => `<div class="adm-log"><time>${escapeHtml(x.t)}</time><span>${escapeHtml(x.text)}</span></div>`).join("") : '<div class="adm-row">No changes yet.</div>'}</div><p class="muted small">Stored in this browser only. A server-side log needs a backend endpoint.</p>`;
+  }
+  function renderAdmin() { renderControls(); renderMaint(); renderAudit(); }
+  function setTab(tab) {
+    adminTab = tab; $("admin-title").textContent = TABS[tab];
+    adminOverlay.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+    adminOverlay.querySelectorAll("[data-pane]").forEach(p => { p.hidden = p.dataset.pane !== tab; });
+    if (tab === "audit") renderAudit();
+  }
+  const idleMs = () => (Number(store.get("sgp-admin-timeout")) || 15) * 60000;
+  function resetIdle() { clearTimeout(adminIdle); if (!$("admin-content").hidden) adminIdle = setTimeout(() => adminLogout("Signed out after inactivity."), idleMs()); }
+  ["pointerdown", "keydown"].forEach(ev => adminOverlay.addEventListener(ev, resetIdle));
+  function showAdmin(settings) {
+    adminAuthenticated = true;
+    adminSettings = normAdmin(settings); store.set("sgp-admin", JSON.stringify(adminSettings));
+    adminOverlay.querySelector(".adm").classList.remove("login");
+    $("admin-login-form").hidden = true; $("admin-content").hidden = false;
+    renderAdmin(); renderSecurity(); loadAllowedUsers(); setTab(adminTab); applyAdminSettings();
+    setAdminMessage("Settings apply to every user."); resetIdle();
+  }
+  async function adminLogout(msg = "Signed out.") {
+    try { await adminRequest("/api/admin/logout", { method: "POST" }); } catch {}
+    adminSession.set(""); adminAuthenticated = false; clearTimeout(adminIdle);
     applyAdminSettings();
-    setAdminMessage("Settings apply to every user and are saved on this PC.");
+    adminOverlay.querySelector(".adm").classList.add("login");
+    $("admin-login-form").hidden = false; $("admin-content").hidden = true; $("admin-title").textContent = "Sign in";
+    setAdminMessage(msg, "success");
   }
   async function openAdminPanel() {
-    adminOverlay.hidden = false;
-    document.querySelector(".admin-window").classList.add("login-only");
-    $("admin-login-form").hidden = false;
-    $("admin-content").hidden = true;
-    $("admin-title").textContent = "Sign in";
-    setAdminMessage("");
+    if (!isUzairUser()) return;
+    adminOverlay.hidden = false; setAdminMessage("");
     if (adminSession.get()) {
-      try {
-        showAdminDashboard(await adminRequest("/api/admin/settings"));
-        return;
-      } catch {
-        adminSession.set("");
-      }
+      try { showAdmin(await adminRequest("/api/admin/settings")); return; } catch { adminSession.set(""); }
     }
+    adminOverlay.querySelector(".adm").classList.add("login"); $("admin-login-form").hidden = false; $("admin-content").hidden = true; $("admin-title").textContent = "Sign in";
     setTimeout(() => $("admin-username").focus({ preventScroll: true }), 40);
   }
-  function closeAdminPanel() { adminOverlay.hidden = true; }
+  const closeAdminPanel = () => { adminOverlay.hidden = true; };
   $("admin-trigger").addEventListener("click", openAdminPanel);
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a" && isUzairUser()) { e.preventDefault(); openAdminPanel(); }
+    if (e.key === "Escape" && !adminOverlay.hidden) closeAdminPanel();
+  });
   $("admin-close").addEventListener("click", closeAdminPanel);
-  adminOverlay.addEventListener("click", event => { if (event.target === adminOverlay) closeAdminPanel(); });
-  document.addEventListener("keydown", event => { if (event.key === "Escape" && !adminOverlay.hidden) closeAdminPanel(); });
-  $("admin-login-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    setAdminMessage("Signing in…");
+  adminOverlay.addEventListener("click", e => { if (e.target === adminOverlay) closeAdminPanel(); const t = e.target.closest("[data-tab]"); if (t) setTab(t.dataset.tab); });
+  $("admin-logout").addEventListener("click", () => adminLogout());
+  $("admin-login-form").addEventListener("submit", async e => {
+    e.preventDefault(); setAdminMessage("Signing in…");
     try {
-      const result = await adminRequest("/api/admin/login", {
-        method: "POST",
-        body: JSON.stringify({ username: $("admin-username").value.trim(), password: $("admin-password").value }),
-      }, false);
-      adminSession.set(result.session_token);
-      $("admin-password").value = "";
-      showAdminDashboard(result.settings);
-    } catch (error) {
-      setAdminMessage(error.message, "error");
-    }
+      const r = await adminRequest("/api/admin/login", { method: "POST", body: JSON.stringify({ username: $("admin-username").value.trim(), password: $("admin-password").value }) }, false);
+      adminSession.set(r.session_token); $("admin-password").value = ""; audit("Signed in"); showAdmin(r.settings);
+    } catch (err) { setAdminMessage(err.message, "error"); }
   });
-  document.querySelectorAll("[data-admin-global]").forEach(button => button.addEventListener("click", () => {
-    const action = button.dataset.adminGlobal;
-    if (action === "pages-on" || action === "pages-off") setAllAdminControls("pages", action === "pages-on");
-    if (action === "icons-on" || action === "icons-off") setAllAdminControls("icons", action === "icons-on");
-    if (action === "buttons-on" || action === "buttons-off") setAllAdminControls("buttons", action === "buttons-on");
-    if (action === "unfreeze") { adminSettings.freeze_all = false; renderAdminControls(); applyAdminSettings(); queueAdminSave(); }
-  }));
-  $("admin-freeze-all").addEventListener("change", event => {
-    adminSettings.freeze_all = event.target.checked;
-    applyAdminSettings();
-    queueAdminSave();
-  });
-  $("admin-logout").addEventListener("click", async () => {
-    try { await adminRequest("/api/admin/logout", { method: "POST" }); } catch {}
-    adminSession.set("");
-    document.querySelector(".admin-window").classList.add("login-only");
-    $("admin-login-form").hidden = false;
-    $("admin-content").hidden = true;
-    $("admin-title").textContent = "Sign in";
-    setAdminMessage("Signed out.", "success");
-  });
-  $("admin-password-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    if ($("admin-new-password").value !== $("admin-confirm-password").value) {
-      setAdminMessage("New passwords do not match.", "error");
+  $("admin-content").addEventListener("click", async e => {
+    const remove = e.target.closest("[data-user-remove]");
+    if (remove) {
+      try { const r = await adminRequest("/api/admin/users/remove", { method: "POST", body: JSON.stringify({ name: remove.dataset.userRemove }) }); renderAllowedUsers(r.users); setAdminMessage(`Removed ${remove.dataset.userRemove}.`, "success"); audit(`Removed user ${remove.dataset.userRemove}`); }
+      catch (err) { setAdminMessage(err.message, "error"); }
       return;
     }
-    try {
-      const result = await adminRequest("/api/admin/change-password", {
-        method: "POST",
-        body: JSON.stringify({ current_password: $("admin-current-password").value, new_password: $("admin-new-password").value }),
-      });
-      event.currentTarget.reset();
-      setAdminMessage(result.status, "success");
-    } catch (error) {
-      setAdminMessage(error.message, "error");
+    const el = e.target.closest("[data-act]"); if (!el) return;
+    const { act, key, v } = el.dataset, on = el.getAttribute("aria-checked") !== "true";
+    if (act === "page") {
+      if (!on && !Object.keys(PAGES).some(p => p !== key && adminSettings.pages[p] !== false)) return setAdminMessage("Keep at least one screen enabled.", "error");
+      change(s => (s.pages[key] = on, s), `${on ? "Enabled" : "Disabled"} the ${PAGES[key][0]} screen`);
+    } else if (act === "icon") change(s => (s.icons[key] = on, s), `${on ? "Showed" : "Hid"} ${document.querySelector(`[data-admin-icon-key="${key}"]`)?.dataset.adminIconLabel || "an icon"}`);
+    else if (act === "freeze") change(s => (s.freeze_all = on, s), on ? "Froze all buttons" : "Unfroze all buttons");
+    else if (act === "maint") change(s => (s.maintenance.on = on, s), on ? "Turned the maintenance notice on" : "Turned the maintenance notice off");
+    else if (act === "preset") { adminPreset = key; key === "custom" ? renderControls() : change(ADMIN_PRESETS[key], `Applied preset ${key}`, key); }
+    else if (act === "btn") change(s => { delete s.hidden[key]; if (v === "off") s.buttons[key] = false; else delete s.buttons[key]; if (v === "hide") s.hidden[key] = true; return s; }, `Set ${adminLabel(key)} to ${v}`);
+  });
+  $("admin-content").addEventListener("input", e => {
+    if (e.target.id === "adm-search") { adminQuery = e.target.value; filterAdmin(); }
+    if (e.target.id === "adm-msg") { adminSettings.maintenance.message = e.target.value; maintBanner.textContent = e.target.value; queueAdminSave(); }
+  });
+  $("admin-content").addEventListener("change", e => {
+    if (e.target.id === "adm-timeout") { store.set("sgp-admin-timeout", e.target.value); audit(`Auto sign-out set to ${e.target.value} minutes`); resetIdle(); }
+    if (e.target.id === "adm-msg") audit("Edited the maintenance message");
+    if (e.target.matches("[data-user-status]")) {
+      const name = e.target.dataset.userStatus, active = e.target.value === "true";
+      adminRequest("/api/admin/users/status", { method: "POST", body: JSON.stringify({ name, active }) })
+        .then(result => { renderAllowedUsers(result.users); audit((active ? "Activated " : "Deactivated ") + name); setAdminMessage(name + (active ? " is active." : " is inactive."), "success"); })
+        .catch(error => { setAdminMessage(error.message, "error"); loadAllowedUsers(); });
     }
   });
-  document.addEventListener("click", event => {
-    const button = event.target instanceof Element ? event.target.closest("button[data-admin-button-key]") : null;
-    if (button?.dataset.adminBlocked === "true") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      showToast("This button is disabled by the admin.", "warning");
+  $("admin-content").addEventListener("submit", async e => {
+    if (e.target.id === "adm-user-add-form") {
+      e.preventDefault(); const form = e.target, name = $("adm-user-name").value.trim();
+      try { const r = await adminRequest("/api/admin/users", { method: "POST", body: JSON.stringify({ name }) }); form.reset(); renderAllowedUsers(r.users); setAdminMessage("User added.", "success"); audit(`Added user ${name}`); }
+      catch (err) { setAdminMessage(err.message, "error"); }
+      return;
+    }
+    if (e.target.id !== "admin-password-form") return;
+    e.preventDefault();
+    const [cur, nw, cf] = [...e.target.querySelectorAll("input")].map(i => i.value);
+    if (nw !== cf) return setAdminMessage("New passwords do not match.", "error");
+    try {
+      const r = await adminRequest("/api/admin/change-password", { method: "POST", body: JSON.stringify({ current_password: cur, new_password: nw }) });
+      e.target.reset(); audit("Changed the password"); setAdminMessage(r.status || "Password updated.", "success");
+    } catch (err) { setAdminMessage(err.message, "error"); }
+  });
+  document.addEventListener("click", e => {
+    const b = e.target instanceof Element ? e.target.closest("button[data-admin-button-key]") : null;
+    if (b?.dataset.adminBlocked === "true") {
+      e.preventDefault(); e.stopImmediatePropagation();
+      showToast(adminSettings.maintenance.on ? adminSettings.maintenance.message : "This button is disabled by the admin.", "warning");
     }
   }, true);
-  document.addEventListener("submit", event => {
-    const submitter = event.submitter;
-    if (submitter?.dataset.adminBlocked === "true") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      showToast("This button is disabled by the admin.", "warning");
-    }
+  document.addEventListener("submit", e => {
+    if (e.submitter?.dataset.adminBlocked === "true") { e.preventDefault(); e.stopImmediatePropagation(); showToast("This button is disabled by the admin.", "warning"); }
   }, true);
-  document.querySelectorAll("form").forEach(form => {
-    if (!form.closest("#admin-overlay")) form.addEventListener("submit", event => {
-      if (adminSettings.freeze_all) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        showToast("App buttons are frozen by the admin.", "warning");
-      }
+  document.querySelectorAll("form").forEach(f => {
+    if (!f.closest("#admin-overlay") && !f.closest("#user-login-overlay")) f.addEventListener("submit", e => {
+      if (!isAdminUser() && (adminSettings.freeze_all || adminSettings.maintenance.on)) { e.preventDefault(); e.stopImmediatePropagation(); showToast("App buttons are locked by the admin.", "warning"); }
     }, true);
   });
-  fetch(adminApiUrl("/api/ui-settings"), { cache: "no-store" })
-    .then(response => response.ok ? response.json() : null)
-    .then(settings => { if (settings) { adminSettings = settings; applyAdminSettings(); } })
+  // load settings: cached copy first (no flash), then the server's
+  const adminReady = () => document.documentElement.classList.add("admin-ready");
+  let adminCached = false;
+  try { const c = JSON.parse(store.get("sgp-admin")); if (c) { adminSettings = normAdmin(c); applyAdminSettings(); adminCached = true; } } catch {}
+  if (adminCached) adminReady();
+  setTimeout(adminReady, 1200);
+  appFetch("/api/ui-settings", { cache: "no-store" })
+    .then(r => r.ok ? r.json() : null)
+    .then(s => { if (s) { adminSettings = normAdmin({ ...adminSettings, ...s }); store.set("sgp-admin", JSON.stringify(adminSettings)); applyAdminSettings(); } adminReady(); })
     .catch(() => {});
+
+  initializeUserLogin();
 </script>
 </body>
 </html>
