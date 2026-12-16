@@ -394,7 +394,6 @@ html:not(.admin-ready) .app{visibility:hidden}
 <aside id="cred-drawer" class="drawer" role="dialog" aria-modal="false" aria-labelledby="cred-title">
   <header><h2 id="cred-title">Credentials</h2><span class="pill" id="token-pill">Not saved</span><button type="button" id="cred-close" class="icon" aria-label="Close credentials" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
   <div class="drawer-body">
-    <div class="lives"><div class="life" id="life-bearer" data-level="bad"><div class="life-top"><span>Bearer token</span><b>Not set</b></div><div class="lifebar"><i></i></div></div></div>
     <form id="start-form" autocomplete="off">
       <div class="g-auth">
         <div>
@@ -668,19 +667,15 @@ html:not(.admin-ready) .app{visibility:hidden}
   }
   function tokenCardStatus(user) {
     if (!user.token) return { state: "none", label: "No token", progress: 0, remaining: "Not generated yet" };
-    let claims = {};
-    try { claims = JSON.parse(atob(user.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch {}
-    const tokenExpiry = Number(claims.exp) * 1000;
     const updated = Date.parse(user.updated_at || "");
-    const expiresAt = Number.isFinite(tokenExpiry) && tokenExpiry > 0 ? tokenExpiry : Number.isFinite(updated) ? updated + 59 * 60000 : NaN;
+    const lifetime = 60 * 60000;
+    const expiresAt = Number.isFinite(updated) ? updated + lifetime : NaN;
     if (!Number.isFinite(expiresAt)) return { state: "none", label: "Unknown", progress: 0, remaining: "Expiry unknown" };
-    const issuedAt = Number(claims.iat || claims.nbf) * 1000;
-    const startsAt = Number.isFinite(issuedAt) && issuedAt > 0 ? issuedAt : expiresAt - 59 * 60000;
     const left = expiresAt - Date.now();
     const duration = ms => { const mins = Math.floor(ms / 60000); return mins < 1 ? "under 1 min" : mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`; };
     if (left <= 0) return { state: "expired", label: "Expired", progress: 0, remaining: `Expired ${duration(-left)} ago` };
     const soon = left < 10 * 60000;
-    return { state: soon ? "soon" : "live", label: soon ? "Expiring soon" : "Live", progress: Math.min(100, left / Math.max(expiresAt - startsAt, 1) * 100), remaining: `${duration(left)} left` };
+    return { state: soon ? "soon" : "live", label: soon ? "Expiring soon" : "Live", progress: Math.min(100, left / lifetime * 100), remaining: `${duration(left)} left` };
   }
   function tickUserTokenCards() {
     const me = (store.get("sgp-user-name") || "").trim().toLowerCase();
@@ -866,7 +861,7 @@ html:not(.admin-ready) .app{visibility:hidden}
     fitColumns();
   }
   function updateTokenPill() { const saved = Boolean(store.get("service-guid-bearer-token")); $("token-pill").textContent = saved ? "Saved locally" : "Not saved"; $("token-pill").className = "pill" + (saved ? " ok" : ""); }
-  function setTokenExpired(expired) { $("token").classList.toggle("auth-expired", expired); $("token-expired").hidden = !expired; }
+  function setTokenExpired(expired) { $("token").classList.toggle("auth-expired", expired); $("token-expired").hidden = !expired; refreshCreds(); }
   const expiredLabel = document.createElement("span");
   expiredLabel.id = "token-expired"; expiredLabel.className = "token-expired"; expiredLabel.textContent = "Expired"; expiredLabel.hidden = true;
   document.querySelector('label[for="token"]').append(" ", expiredLabel);
@@ -1310,30 +1305,18 @@ html:not(.admin-ready) .app{visibility:hidden}
   $("cred-close").onclick = scrim.onclick = () => setDrawer(false);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && drawer.classList.contains("open")) setDrawer(false); });
   $("start-form").addEventListener("invalid", () => setDrawer(true), true);
-  const jwtTimes = t => { try { const p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return p.exp ? { exp: p.exp * 1000, iat: (p.iat || p.nbf || 0) * 1000 } : null; } catch { return null; } };
-  const human = ms => { const m = Math.floor(ms / 60000); return m < 1 ? "under 1 min" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
-  function life(token, emptyText) {
-    if (!token) return { level: emptyText === "Not generated" ? "warn" : "bad", text: emptyText, pct: 0 };
-    const t = jwtTimes(token); if (!t) return { level: "ok", text: "Set (no expiry info)", pct: 100 };
-    const left = t.exp - Date.now(); if (left <= 0) return { level: "bad", text: "Expired", pct: 0 };
-    const span = t.iat && t.exp > t.iat ? t.exp - t.iat : 3600000;
-    return { level: left < 300000 ? "warn" : "ok", text: `Expires in ${human(left)}`, pct: Math.min(100, left / span * 100) };
-  }
-  let lastLevel = null;
   function refreshCreds() {
-    const rows = { bearer: life($("token").value.trim(), "Not set") };
-    for (const [k, v] of Object.entries(rows)) { const el = $(`life-${k}`); el.dataset.level = v.level; el.querySelector("b").textContent = v.text; el.querySelector("i").style.width = v.pct + "%"; }
-    const level = rows.bearer.level === "bad" ? "bad" : "ok";
+    const tokenSet = Boolean($("token").value.trim());
+    const expired = $("token").classList.contains("auth-expired");
+    const level = expired ? "bad" : tokenSet ? "ok" : "bad";
     credBtn.querySelector(".dot").dataset.level = level;
-    credBtn.querySelector(".lbl").textContent = `Credentials · ${selectedRegion}`;
-    credBtn.title = `Bearer token: ${rows.bearer.text.toLowerCase()}`;
-    if (lastLevel && lastLevel !== "bad" && level === "bad" && rows.bearer.text === "Expired") { setDrawer(true); showToast("Bearer token expired. Paste a new one."); }
-    lastLevel = level;
+    credBtn.querySelector(".lbl").textContent = `Credentials - ${selectedRegion}`;
+    credBtn.title = expired ? "Bearer token was rejected by the API" : tokenSet ? "Bearer token saved in this browser" : "Bearer token not set";
   }
   $("token").addEventListener("input", refreshCreds);
   $("save-token").addEventListener("click", () => setTimeout(refreshCreds, 250));
   document.querySelectorAll(".region-option").forEach(b => b.addEventListener("click", refreshCreds));
-  setInterval(refreshCreds, 5000); refreshCreds();
+  refreshCreds();
   if (!$("token").value.trim()) setTimeout(() => setDrawer(true), 500);   // first run: ask for the token straight away
   const userLoginOverlay = $("user-login-overlay"), userLoginMessage = $("user-login-message");
   document.body.classList.add("user-login-active");
