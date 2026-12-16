@@ -107,7 +107,30 @@ tr[data-ok="1"] td:first-child{box-shadow:inset 3px 0 var(--ok)}tr[data-ok="0"] 
 .pivot-grid th:first-child,.pivot-grid td:first-child{position:sticky;left:0;text-align:left;background:var(--surface);z-index:1}.pivot-grid thead th:first-child{background:var(--soft);z-index:2}
 .pivot-grid tfoot{font-weight:800}.pivot-grid tfoot td,.pivot-grid tfoot td:first-child{background:var(--primary-soft);color:var(--text)}
 .report-grid table{table-layout:fixed}.report-grid th,.report-grid td{padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#user-token-table{min-width:760px}#user-token-table .user-token-value{max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:clip;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
+#tokens-view .token-page-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+#tokens-view .token-page-head p{margin:2px 0;color:var(--muted)}
+#tokens-view .token-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#tokens-view .token-stat{padding:9px 12px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--muted);border-radius:10px;color:var(--muted);font-weight:600}
+#tokens-view .token-stat b{display:block;font-size:24px;color:var(--text)}
+#tokens-view .token-stat.live{border-top-color:var(--ok)}#tokens-view .token-stat.live b{color:var(--ok)}
+#tokens-view .token-stat.soon{border-top-color:var(--accent)}#tokens-view .token-stat.soon b{color:var(--accent)}
+#tokens-view .token-stat.expired{border-top-color:var(--bad)}#tokens-view .token-stat.expired b{color:var(--bad)}
+#tokens-view .token-search{width:min(320px,100%);margin-bottom:14px}
+#tokens-view .token-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px}
+#tokens-view .token-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;transition:border-color .15s}
+#tokens-view .token-card:hover{border-color:var(--token-color,var(--primary))}
+#tokens-view .token-card.is-me{order:-1;border-color:var(--primary);background:var(--primary-soft)}
+#tokens-view .token-card.state-live{--token-color:var(--ok)}#tokens-view .token-card.state-soon{--token-color:var(--accent)}#tokens-view .token-card.state-expired{--token-color:var(--bad)}
+#tokens-view .token-top{display:flex;align-items:center;gap:12px}
+#tokens-view .token-ring{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--token-color,var(--muted)) calc(var(--token-progress,0)*1%),var(--line) 0)}
+#tokens-view .token-ring span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surface);font-weight:800}
+#tokens-view .token-who{flex:1;min-width:0;overflow-wrap:anywhere}#tokens-view .token-who b,#tokens-view .token-who small{display:block}#tokens-view .token-who small{color:var(--muted)}
+#tokens-view .token-pill{color:var(--token-color,var(--muted));font-size:12px;font-weight:700;white-space:nowrap}
+#tokens-view .token-preview{display:block;min-width:0;padding:9px 11px;background:var(--soft);border:1px dashed var(--line);border-radius:10px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#tokens-view .token-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:38px;margin-top:auto;color:var(--token-color,var(--muted));font-weight:650}
+#tokens-view .token-foot button{color:var(--text)}
+#tokens-view .token-empty{text-align:center;padding:24px;color:var(--muted)}
+@media(max-width:700px){#tokens-view .token-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .empty-pivot,.empty-report{text-align:center;color:var(--muted);padding:28px!important}
 .table-state{text-align:center;color:var(--muted);padding:24px!important}.loading-indicator{display:inline-block;width:15px;height:15px;margin-right:9px;vertical-align:-3px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:spin .75s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -350,12 +373,19 @@ html:not(.admin-ready) .app{visibility:hidden}
     </div>
 
     <div id="tokens-view" data-admin-page="tokens" hidden>
-      <div class="dashboard-heading">
-        <div><h2>User Azure tokens</h2><p>Generate saves a token for the signed-in user. All signed-in users can view every latest token.</p></div>
+      <div class="token-page-head">
+        <div><h2>User tokens</h2><p id="tokens-message" role="status" aria-live="polite">Latest token for each teammate.</p></div>
         <button type="button" id="tokens-refresh">Refresh tokens</button>
       </div>
-      <p id="tokens-message" role="status" aria-live="polite"></p>
-      <div class="report-grid"><table id="user-token-table"><thead><tr><th>User</th><th>Latest token (first 20 characters)</th><th>Updated</th><th></th></tr></thead><tbody><tr><td colspan="4">Open this screen to load tokens.</td></tr></tbody></table></div>
+      <div class="token-stats">
+        <div class="token-stat">Team<b id="tokens-all">0</b></div>
+        <div class="token-stat live">Live<b id="tokens-live">0</b></div>
+        <div class="token-stat soon">Expiring soon<b id="tokens-soon">0</b></div>
+        <div class="token-stat expired">Expired<b id="tokens-expired">0</b></div>
+      </div>
+      <input id="tokens-search" class="token-search" type="search" placeholder="Find a teammate" aria-label="Find a teammate">
+      <div id="user-token-cards" class="token-cards"></div>
+      <p id="tokens-empty" class="token-empty" hidden>No tokens to show yet.</p>
     </div>
   </section>
 </main>
@@ -636,37 +666,78 @@ html:not(.admin-ready) .app{visibility:hidden}
     }
     $("report-count").textContent = `${data.record_count} record(s)`;
   }
-  function renderUserTokens(users) {
-    const body = $("user-token-table").tBodies[0];
-    body.replaceChildren();
-    users.forEach((user, index) => {
-      const row = document.createElement("tr");
-      appendPivotCell(row, user.name);
-      const tokenCell = document.createElement("td");
-      tokenCell.className = "user-token-value";
-      tokenCell.textContent = user.token ? user.token.slice(0, 20) : "No token generated";
-      row.appendChild(tokenCell);
-      appendPivotCell(row, user.updated_at ? new Date(user.updated_at).toLocaleString() : "—");
-      const actionCell = document.createElement("td");
-      if (user.token) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.id = `copy-user-token-${index + 1}`;
-        button.textContent = "Copy";
-        button.title = `Copy ${user.name}'s Azure token`;
-        button.addEventListener("click", async () => {
-          try { await navigator.clipboard.writeText(user.token); showToast(`${user.name}'s token copied.`); }
-          catch { showError("Could not copy the token. Check clipboard permissions."); }
-        });
-        actionCell.appendChild(button);
-      }
-      row.appendChild(actionCell);
-      body.appendChild(row);
+  function tokenCardStatus(user) {
+    if (!user.token) return { state: "none", label: "No token", progress: 0, remaining: "Not generated yet" };
+    let claims = {};
+    try { claims = JSON.parse(atob(user.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch {}
+    const tokenExpiry = Number(claims.exp) * 1000;
+    const updated = Date.parse(user.updated_at || "");
+    const expiresAt = Number.isFinite(tokenExpiry) && tokenExpiry > 0 ? tokenExpiry : Number.isFinite(updated) ? updated + 59 * 60000 : NaN;
+    if (!Number.isFinite(expiresAt)) return { state: "none", label: "Unknown", progress: 0, remaining: "Expiry unknown" };
+    const issuedAt = Number(claims.iat || claims.nbf) * 1000;
+    const startsAt = Number.isFinite(issuedAt) && issuedAt > 0 ? issuedAt : expiresAt - 59 * 60000;
+    const left = expiresAt - Date.now();
+    const duration = ms => { const mins = Math.floor(ms / 60000); return mins < 1 ? "under 1 min" : mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`; };
+    if (left <= 0) return { state: "expired", label: "Expired", progress: 0, remaining: `Expired ${duration(-left)} ago` };
+    const soon = left < 10 * 60000;
+    return { state: soon ? "soon" : "live", label: soon ? "Expiring soon" : "Live", progress: Math.min(100, left / Math.max(expiresAt - startsAt, 1) * 100), remaining: `${duration(left)} left` };
+  }
+  function tickUserTokenCards() {
+    const me = (store.get("sgp-user-name") || "").trim().toLowerCase();
+    const query = $("tokens-search").value.trim().toLowerCase();
+    const counts = { live: 0, soon: 0, expired: 0 };
+    let shown = 0;
+    const cards = [...$("user-token-cards").children];
+    cards.forEach(card => {
+      const user = card.user, status = tokenCardStatus(user), own = user.name.trim().toLowerCase() === me;
+      if (status.state in counts) counts[status.state]++;
+      card.className = `token-card state-${status.state}${own ? " is-me" : ""}`;
+      card.style.setProperty("--token-progress", status.progress);
+      card.querySelector(".token-user-name").textContent = own ? `${user.name} (you)` : user.name;
+      const updated = Date.parse(user.updated_at || "");
+      card.querySelector(".token-updated").textContent = Number.isFinite(updated) ? `Updated ${Math.floor(Math.max(0, Date.now() - updated) / 60000)} min ago` : "Never updated";
+      card.querySelector(".token-pill").textContent = status.label;
+      card.querySelector(".token-remaining").textContent = status.remaining;
+      card.hidden = !user.name.toLowerCase().includes(query);
+      if (!card.hidden) shown++;
     });
-    if (!users.length) {
-      const row = document.createElement("tr"), cell = appendPivotCell(row, "No users are configured.");
-      cell.colSpan = 4; body.appendChild(row);
-    }
+    $("tokens-all").textContent = String(cards.length);
+    $("tokens-live").textContent = String(counts.live);
+    $("tokens-soon").textContent = String(counts.soon);
+    $("tokens-expired").textContent = String(counts.expired);
+    $("tokens-empty").hidden = shown > 0;
+    $("tokens-empty").textContent = cards.length ? "No teammate matches that search." : "No tokens to show yet.";
+  }
+  function renderUserTokens(users) {
+    const container = $("user-token-cards");
+    container.replaceChildren(...users.map(user => {
+      const card = document.createElement("article"); card.className = "token-card"; card.user = user;
+      const top = document.createElement("div"); top.className = "token-top";
+      const ring = document.createElement("div"); ring.className = "token-ring"; ring.setAttribute("aria-hidden", "true");
+      const initials = document.createElement("span");
+      initials.textContent = user.name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+      ring.appendChild(initials);
+      const who = document.createElement("div"); who.className = "token-who";
+      const name = document.createElement("b"); name.className = "token-user-name"; name.textContent = user.name;
+      const updated = document.createElement("small"); updated.className = "token-updated"; who.append(name, updated);
+      const pill = document.createElement("span"); pill.className = "token-pill"; top.append(ring, who, pill);
+      const preview = document.createElement("code"); preview.className = "token-preview";
+      preview.textContent = user.token ? `${user.token.slice(0, 20)}...` : "No token generated";
+      const foot = document.createElement("div"); foot.className = "token-foot";
+      const remaining = document.createElement("span"); remaining.className = "token-remaining"; foot.appendChild(remaining);
+      if (user.token) {
+        const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "Copy token";
+        copy.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(user.token); copy.textContent = "Copied"; }
+          catch { copy.textContent = "Copy failed"; }
+          setTimeout(() => copy.textContent = "Copy token", 1500);
+        });
+        foot.appendChild(copy);
+      }
+      card.append(top, preview, foot);
+      return card;
+    }));
+    tickUserTokenCards();
     collectAdminTargets();
     applyAdminSettings();
   }
@@ -775,6 +846,8 @@ html:not(.admin-ready) .app{visibility:hidden}
   $("dashboard-refresh").onclick = () => loadDashboard();
   $("report-refresh").onclick = () => loadReport();
   $("tokens-refresh").onclick = () => loadUserTokens();
+  $("tokens-search").oninput = () => tickUserTokenCards();
+  setInterval(() => { if (!$('tokens-view').hidden) tickUserTokenCards(); }, 15000);
   $("report-download").onclick = () => downloadReport();
   ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { dashboardDefaultDateSet = true; dashboardLoaded = false; loadDashboard(); }));
   ["report-date-from", "report-date-to"].forEach(id => $(id).addEventListener("change", () => { reportDefaultDateSet = true; reportLoaded = false; loadReport(); }));
