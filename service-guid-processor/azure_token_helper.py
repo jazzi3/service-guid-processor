@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,14 @@ def get_azure_access_token() -> str:
     if not azure_cli:
         raise TokenGenerationError(503, "Azure CLI is not installed or is not available on PATH.")
 
+    startup_info = None
+    creation_flags = 0
+    if os.name == "nt":
+        startup_info = subprocess.STARTUPINFO()
+        startup_info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startup_info.wShowWindow = subprocess.SW_HIDE
+        creation_flags = subprocess.CREATE_NO_WINDOW
+
     try:
         result = subprocess.run(
             [azure_cli, "account", "get-access-token", "--resource-type", "oss-rdbms", "--output", "json"],
@@ -33,7 +42,8 @@ def get_azure_access_token() -> str:
             text=True,
             timeout=30,
             check=False,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            startupinfo=startup_info,
+            creationflags=creation_flags,
         )
     except subprocess.TimeoutExpired as exc:
         raise TokenGenerationError(504, "Azure CLI token generation timed out.") from exc
