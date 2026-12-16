@@ -941,7 +941,13 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
       const response = await fetch(apiUrl("/api/jobs"), { method: "POST", body: form });
       const data = await response.json(); if (!response.ok) throw new Error(data.detail);
       connect(data.job_id);
-    } catch (err) { showError(err.message); $("start").disabled = false; $("clear-table").disabled = false; lockFirstCell(false); }
+    } catch (err) {
+      const message = err instanceof TypeError && /fetch/i.test(err.message)
+        ? "Could not connect to the local processing app at http://127.0.0.1:8000. Start the app on this PC, then allow this site to access your local network and try again."
+        : (err.message || "The processing request failed.");
+      showError(message);
+      $("start").disabled = false; $("clear-table").disabled = false; lockFirstCell(false);
+    }
   };
   function connect(id) {
     jobId = id; $("cancel").disabled = false;
