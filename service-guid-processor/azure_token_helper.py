@@ -27,6 +27,15 @@ def get_azure_access_token() -> str:
     if not azure_cli:
         raise TokenGenerationError(503, "Azure CLI is not installed or is not available on PATH.")
 
+    command = [azure_cli, "account", "get-access-token", "--resource-type", "oss-rdbms", "--output", "json"]
+    command_env = None
+    if os.name == "nt" and azure_cli.lower().endswith((".cmd", ".bat")):
+        cli_python = os.path.abspath(os.path.join(os.path.dirname(azure_cli), os.pardir, "python.exe"))
+        if os.path.isfile(cli_python):
+            command = [cli_python, "-IBm", "azure.cli", *command[1:]]
+            command_env = os.environ.copy()
+            command_env["AZ_INSTALLER"] = "MSI"
+
     startup_info = None
     creation_flags = 0
     if os.name == "nt":
@@ -37,7 +46,8 @@ def get_azure_access_token() -> str:
 
     try:
         result = subprocess.run(
-            [azure_cli, "account", "get-access-token", "--resource-type", "oss-rdbms", "--output", "json"],
+            command,
+            env=command_env,
             capture_output=True,
             text=True,
             timeout=30,
