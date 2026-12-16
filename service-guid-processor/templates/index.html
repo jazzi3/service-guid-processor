@@ -211,7 +211,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
 <body class="user-login-active">
 <div class="app">
 <aside class="side">
-  <div class="brand"><div class="logo">G</div><div class="lbl"><b>Service GUID</b><span>Batch processor</span></div><button type="button" id="admin-trigger" class="admin-trigger" aria-label="Open admin control panel"><i aria-hidden="true"></i></button></div>
+  <div class="brand"><div class="logo">G</div><div class="lbl"><b>Service GUID</b><span>Batch processor</span></div><button type="button" id="admin-trigger" class="admin-trigger" aria-label="Open admin control panel" hidden><i aria-hidden="true"></i></button></div>
   <nav class="view-tabs" aria-label="Application views"><span class="nav-ind" aria-hidden="true"></span>
     <button type="button" id="processor-tab" class="active" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Processor</span></button>
     <button type="button" id="dashboard-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Dashboard</span></button>
@@ -1125,6 +1125,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
   }
   function finishUserLogin(name) {
     store.set("sgp-user-name", name);
+    $("admin-trigger").hidden = String(name).trim().toLowerCase() !== "uzair.azam";
     userLoginOverlay.hidden = true;
     document.body.classList.remove("user-login-active");
   }
