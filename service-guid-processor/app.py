@@ -552,7 +552,7 @@ def _build_failure_pivot(
         if date_to and current_date > date_to:
             continue
         raw_reason = row[reason_column] if reason_column < len(row) else ""
-        if raw_reason in (None, "") and failure_reason_column >= 0:
+        if not str(raw_reason or "").strip() and failure_reason_column >= 0:
             raw_reason = (
                 row[failure_reason_column]
                 if failure_reason_column < len(row)
@@ -727,7 +727,9 @@ def _build_sheet_report(
             failure_reason = _extract_failure_message(
                 report_row[failure_reason_column]
             ).strip()
-            if failure_reason and failure_reason in reason and failure_reason != reason:
+            if failure_reason and (
+                not reason or (failure_reason in reason and failure_reason != reason)
+            ):
                 report_row[reason_column] = failure_reason
         report_rows.append(report_row)
     return report_headers, report_rows
