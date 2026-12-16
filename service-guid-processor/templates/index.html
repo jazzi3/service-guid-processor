@@ -434,6 +434,20 @@ html:not(.admin-ready) .app{visibility:hidden}
   let adminAuthenticated = false;
   const isUzairUser = () => (store.get("sgp-user-name") || "").trim().toLowerCase() === "uzair.azam";
   const isAdminUser = () => isUzairUser() && adminAuthenticated;
+  function setInitialDataDate(dateValue) {
+    if (!dateValue) return;
+    currentDataMaxDate = dateValue;
+    if (!dashboardDefaultDateSet) {
+      $("date-from").value = dateValue;
+      $("date-to").value = dateValue;
+      dashboardDefaultDateSet = true;
+    }
+    if (!reportDefaultDateSet) {
+      $("report-date-from").value = dateValue;
+      $("report-date-to").value = dateValue;
+      reportDefaultDateSet = true;
+    }
+  }
   const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:8000" : location.origin;
   const LOCAL_TOKEN_HELPER_URL = "http://127.0.0.1:8765";
   const isLocalPage = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -563,17 +577,16 @@ html:not(.admin-ready) .app{visibility:hidden}
       const response = await appFetch(`/api/dashboard${query ? `?${query}` : ""}`, { cache: "no-store", signal: controller.signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not load dashboard data.");
-      currentDataMaxDate = data.max_date || currentDataMaxDate;
       if (!dashboardDefaultDateSet) {
-        dashboardDefaultDateSet = true;
         if (!from && !to && data.max_date) {
-          $("date-from").value = data.max_date;
-          $("date-to").value = data.max_date;
+          setInitialDataDate(data.max_date);
           dashboardLoaded = false;
           await loadDashboard();
           return;
         }
+        dashboardDefaultDateSet = true;
       }
+      if (data.max_date) currentDataMaxDate = data.max_date;
       renderPivot(data); dashboardLoaded = true;
       $("dashboard-message").textContent = `Dashboard updated for ${from || "earliest date"} to ${to || "latest date"}.`;
     } catch (error) {
@@ -637,14 +650,13 @@ html:not(.admin-ready) .app{visibility:hidden}
           latestDate = dateData.max_date || "";
           currentDataMaxDate = latestDate;
         }
-        reportDefaultDateSet = true;
         if (latestDate) {
-          $("report-date-from").value = latestDate;
-          $("report-date-to").value = latestDate;
+          setInitialDataDate(latestDate);
           reportLoaded = false;
           await loadReport();
           return;
         }
+        reportDefaultDateSet = true;
       }
       const response = await appFetch(`/api/report?${reportQuery()}`, { cache: "no-store", signal: controller.signal });
       const data = await response.json();
