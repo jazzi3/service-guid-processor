@@ -13,7 +13,7 @@ import threading
 import time
 import uuid
 import zipfile
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from typing import Any
 from urllib.parse import quote
@@ -73,6 +73,13 @@ SUPPORTED_PROCESSING_CODES = {
 _workbook_write_lock = threading.Lock()
 _admin_state_path = os.path.join(BASE_DIR, "results", "admin-settings.json")
 _admin_state_lock = threading.RLock()
+_user_sessions: dict[str, tuple[str, float]] = {}
+_user_sessions_lock = threading.Lock()
+_user_session_ttl = 24 * 60 * 60
+_azure_token_store_path = os.getenv("AZURE_TOKEN_STORE_PATH", "").strip() or os.path.join(
+    BASE_DIR, "results", "azure-tokens.json"
+)
+_azure_token_store_lock = threading.RLock()
 _admin_sessions: dict[str, float] = {}
 _admin_session_ttl = 8 * 60 * 60
 _admin_password_iterations = 310_000
@@ -80,7 +87,7 @@ _admin_password_iterations = 310_000
 
 def _default_admin_settings() -> dict[str, Any]:
     return {
-        "pages": {"processor": True, "dashboard": True, "report": True},
+        "pages": {"processor": True, "dashboard": True, "report": True, "tokens": True},
         "icons": {},
         "buttons": {},
         "hidden": {},
@@ -146,6 +153,35 @@ def _persist_admin_state(state: dict[str, Any]) -> None:
     with open(temp_path, "w", encoding="utf-8") as state_file:
         json.dump(state, state_file, indent=2)
     os.replace(temp_path, _admin_state_path)
+
+
+def _load_azure_token_store() -> dict[str, dict[str, str]]:
+    with _azure_token_store_lock:
+        if not os.path.isfile(_azure_token_store_path):
+            return {}
+        try:
+            with open(_azure_token_store_path, encoding="utf-8") as token_file:
+                saved = json.load(token_file)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=500, detail="Saved Azure tokens could not be read.") from exc
+        if not isinstance(saved, dict):
+            raise HTTPException(status_code=500, detail="Saved Azure token data is invalid.")
+        return {
+            str(name).casefold(): {
+                "token": str(record.get("token", "")),
+                "updated_at": str(record.get("updated_at", "")),
+            }
+            for name, record in saved.items()
+            if isinstance(record, dict)
+        }
+
+
+def _save_azure_token_store(tokens: dict[str, dict[str, str]]) -> None:
+    os.makedirs(os.path.dirname(_azure_token_store_path) or ".", exist_ok=True)
+    temp_path = f"{_azure_token_store_path}.{uuid.uuid4().hex}.tmp"
+    with open(temp_path, "w", encoding="utf-8") as token_file:
+        json.dump(tokens, token_file)
+    os.replace(temp_path, _azure_token_store_path)
 
 
 def _load_admin_state() -> dict[str, Any]:
@@ -247,6 +283,38 @@ def _require_local_admin_request(request: Request) -> None:
     origin = request.headers.get("origin")
     if origin and origin not in CORS_ALLOWED_ORIGINS:
         raise HTTPException(status_code=403, detail="This website is not allowed to manage this app.")
+
+
+def _create_user_session(username: str) -> str:
+    token = secrets.token_urlsafe(32)
+    with _user_sessions_lock:
+        now = time.time()
+        expired = [key for key, (_, expiry) in _user_sessions.items() if expiry <= now]
+        for key in expired:
+            _user_sessions.pop(key, None)
+        _user_sessions[token] = (username, now + _user_session_ttl)
+    return token
+
+
+def _require_user_session(request: Request) -> str:
+    _require_local_admin_request(request)
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(status_code=401, detail="Sign in before viewing or saving user tokens.")
+    with _user_sessions_lock:
+        session = _user_sessions.get(token)
+        if not session or session[1] <= time.time():
+            _user_sessions.pop(token, None)
+            raise HTTPException(status_code=401, detail="Your sign-in expired. Sign in again to access user tokens.")
+        username = session[0]
+    state = _load_admin_state()
+    user = next((item for item in state["users"] if item.casefold() == username.casefold()), None)
+    inactive = {item.casefold() for item in state["inactive_users"]}
+    if not user or user.casefold() in inactive:
+        with _user_sessions_lock:
+            _user_sessions.pop(token, None)
+        raise HTTPException(status_code=403, detail="This user is inactive or no longer allowed.")
+    return user
 
 
 def _require_admin_session(request: Request) -> str:
@@ -1358,6 +1426,53 @@ def get_active_users(request: Request) -> dict[str, list[str]]:
     return {"users": [name for name in state["users"] if name.casefold() not in inactive]}
 
 
+@app.get("/api/azure-tokens")
+def get_azure_tokens(request: Request) -> dict[str, list[dict[str, str]]]:
+    _require_user_session(request)
+    state = _load_admin_state()
+    saved = _load_azure_token_store()
+    return {
+        "users": [
+            {
+                "name": name,
+                "token": saved.get(name.casefold(), {}).get("token", ""),
+                "updated_at": saved.get(name.casefold(), {}).get("updated_at", ""),
+            }
+            for name in state["users"]
+        ]
+    }
+
+
+@app.post("/api/azure-tokens")
+async def save_azure_token(request: Request) -> dict[str, str]:
+    session_user = _require_user_session(request)
+    try:
+        payload = await request.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Azure token details must be valid JSON.") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Azure token details must be an object.")
+    name = _normalize_user_name(payload.get("name"))
+    token = payload.get("token")
+    if not name or not isinstance(token, str) or not token.strip() or len(token) > 16_384:
+        raise HTTPException(status_code=400, detail="A valid user name and Azure token are required.")
+    with _admin_state_lock:
+        state = _load_admin_state()
+        user = next((item for item in state["users"] if item.casefold() == session_user.casefold()), None)
+        if not user:
+            raise HTTPException(status_code=404, detail="Your user is not in the application user list.")
+        if user.casefold() in {item.casefold() for item in state["inactive_users"]}:
+            raise HTTPException(status_code=403, detail="Your user is inactive and cannot save a token.")
+        if name.casefold() != user.casefold():
+            raise HTTPException(status_code=403, detail="You can save a token only for the signed-in user.")
+    with _azure_token_store_lock:
+        saved = _load_azure_token_store()
+        updated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        saved[user.casefold()] = {"token": token.strip(), "updated_at": updated_at}
+        _save_azure_token_store(saved)
+    return {"name": user, "updated_at": updated_at}
+
+
 @app.post("/api/user/login")
 async def user_login(request: Request) -> dict[str, str]:
     _require_local_admin_request(request)
@@ -1374,7 +1489,7 @@ async def user_login(request: Request) -> dict[str, str]:
         raise HTTPException(status_code=401, detail="This name is not on the allowed users list.")
     if user.casefold() in {item.casefold() for item in state["inactive_users"]}:
         raise HTTPException(status_code=403, detail="This user is inactive. Ask an admin to activate the account.")
-    return {"username": user}
+    return {"username": user, "session_token": _create_user_session(user)}
 
 
 @app.post("/api/user/validate")
@@ -1388,7 +1503,12 @@ async def validate_user(request: Request) -> dict[str, Any]:
     state = _load_admin_state()
     user = next((item for item in state["users"] if item.casefold() == name.casefold()), None)
     is_active = bool(user) and user.casefold() not in {item.casefold() for item in state["inactive_users"]}
-    return {"valid": is_active, "username": user or "", "active": is_active}
+    return {
+        "valid": is_active,
+        "username": user or "",
+        "active": is_active,
+        "session_token": _create_user_session(user) if is_active and user else "",
+    }
 
 
 @app.post("/api/admin/login")
@@ -1459,6 +1579,10 @@ async def remove_admin_user(request: Request) -> dict[str, list[dict[str, Any]]]
         state["users"] = [user for user in state["users"] if user.casefold() != name.casefold()]
         state["inactive_users"] = [user for user in state["inactive_users"] if user.casefold() != name.casefold()]
         _persist_admin_state(state)
+        with _azure_token_store_lock:
+            saved_tokens = _load_azure_token_store()
+            if saved_tokens.pop(name.casefold(), None) is not None:
+                _save_azure_token_store(saved_tokens)
     return {"users": _admin_user_records(state)}
 
 

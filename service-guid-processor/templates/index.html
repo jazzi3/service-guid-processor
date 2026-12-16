@@ -107,6 +107,7 @@ tr[data-ok="1"] td:first-child{box-shadow:inset 3px 0 var(--ok)}tr[data-ok="0"] 
 .pivot-grid th:first-child,.pivot-grid td:first-child{position:sticky;left:0;text-align:left;background:var(--surface);z-index:1}.pivot-grid thead th:first-child{background:var(--soft);z-index:2}
 .pivot-grid tfoot{font-weight:800}.pivot-grid tfoot td,.pivot-grid tfoot td:first-child{background:var(--primary-soft);color:var(--text)}
 .report-grid table{table-layout:fixed}.report-grid th,.report-grid td{padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#user-token-table{min-width:760px}#user-token-table .user-token-value{max-width:52vw;white-space:normal;overflow-wrap:anywhere;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
 .empty-pivot,.empty-report{text-align:center;color:var(--muted);padding:28px!important}
 .table-state{text-align:center;color:var(--muted);padding:24px!important}.loading-indicator{display:inline-block;width:15px;height:15px;margin-right:9px;vertical-align:-3px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:spin .75s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -259,6 +260,7 @@ html:not(.admin-ready) .app{visibility:hidden}
     <button type="button" id="processor-tab" class="active" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Processor</span></button>
     <button type="button" id="dashboard-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Dashboard</span></button>
     <button type="button" id="report-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></svg><span class="lbl">Report</span></button>
+    <button type="button" id="tokens-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65M18 5l3 3M15 8l2 2"/></svg><span class="lbl">User tokens</span></button>
   </nav>
   <div class="side-foot">
     <button type="button" id="switch-user" title="Switch user"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="10" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg><span class="lbl">Switch user</span></button>
@@ -346,6 +348,15 @@ html:not(.admin-ready) .app{visibility:hidden}
       <p id="report-message" role="status" aria-live="polite"></p>
       <div class="report-grid"><table id="report-table"><thead></thead><tbody></tbody></table></div>
     </div>
+
+    <div id="tokens-view" data-admin-page="tokens" hidden>
+      <div class="dashboard-heading">
+        <div><h2>User Azure tokens</h2><p>Generate saves a token for the signed-in user. All signed-in users can view every latest token.</p></div>
+        <button type="button" id="tokens-refresh">Refresh tokens</button>
+      </div>
+      <p id="tokens-message" role="status" aria-live="polite"></p>
+      <div class="report-grid"><table id="user-token-table"><thead><tr><th>User</th><th>Latest token</th><th>Updated</th><th></th></tr></thead><tbody><tr><td colspan="4">Open this screen to load tokens.</td></tr></tbody></table></div>
+    </div>
   </section>
 </main>
 </div>
@@ -423,7 +434,8 @@ html:not(.admin-ready) .app{visibility:hidden}
 
 <script>
   const $ = id => document.getElementById(id); let jobId = null, socket = null, toastTimer, dashboardController = null, reportController = null, dashboardLoaded = false, reportLoaded = false, tablePasteLocked = false, statusFilter = "";
-  let adminSettings = { pages: { processor: true, dashboard: true, report: true }, icons: {}, buttons: {}, freeze_all: false };
+  let tokensLoaded = false;
+  let adminSettings = { pages: { processor: true, dashboard: true, report: true, tokens: true }, icons: {}, buttons: {}, freeze_all: false };
   const guidRowsByValue = new Map();
   const PROCESSING_REGIONS = {
     BD: { organization: "U002", group: "D600", source: "D600" },
@@ -431,6 +443,10 @@ html:not(.admin-ready) .app{visibility:hidden}
   };
   let selectedRegion = "BD", dashboardDefaultDateSet = false, reportDefaultDateSet = false, currentDataMaxDate = "";
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  const userSessionStore = {
+    get() { try { return sessionStorage.getItem("sgp-user-session") || ""; } catch { return ""; } },
+    set(value) { try { value ? sessionStorage.setItem("sgp-user-session", value) : sessionStorage.removeItem("sgp-user-session"); } catch {} },
+  };
   let adminAuthenticated = false;
   const isUzairUser = () => (store.get("sgp-user-name") || "").trim().toLowerCase() === "uzair.azam";
   const isAdminUser = () => isUzairUser() && adminAuthenticated;
@@ -488,13 +504,14 @@ html:not(.admin-ready) .app{visibility:hidden}
   function escapeHtml(v) { return String(v).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;" }[c])); }
   function setActiveView(view) {
     if (!isAdminUser() && adminSettings.pages[view] === false) return;
-    ["processor", "dashboard", "report"].forEach(name => {
+    ["processor", "dashboard", "report", "tokens"].forEach(name => {
       $(`${name}-view`).hidden = name !== view;
       $(`${name}-tab`).classList.toggle("active", name === view);
       $(`${name}-tab`).setAttribute("aria-selected", String(name === view));
     });
     if (view === "dashboard" && !dashboardLoaded) loadDashboard();
     if (view === "report" && !reportLoaded) loadReport();
+    if (view === "tokens" && !tokensLoaded) loadUserTokens();
   }
   function appendPivotCell(row, value, tag = "td") {
     const cell = document.createElement(tag); cell.textContent = String(value); row.appendChild(cell); return cell;
@@ -619,6 +636,60 @@ html:not(.admin-ready) .app{visibility:hidden}
     }
     $("report-count").textContent = `${data.record_count} record(s)`;
   }
+  function renderUserTokens(users) {
+    const body = $("user-token-table").tBodies[0];
+    body.replaceChildren();
+    users.forEach((user, index) => {
+      const row = document.createElement("tr");
+      appendPivotCell(row, user.name);
+      const tokenCell = document.createElement("td");
+      tokenCell.className = "user-token-value";
+      tokenCell.textContent = user.token || "No token generated";
+      row.appendChild(tokenCell);
+      appendPivotCell(row, user.updated_at ? new Date(user.updated_at).toLocaleString() : "—");
+      const actionCell = document.createElement("td");
+      if (user.token) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.id = `copy-user-token-${index + 1}`;
+        button.textContent = "Copy";
+        button.title = `Copy ${user.name}'s Azure token`;
+        button.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(user.token); showToast(`${user.name}'s token copied.`); }
+          catch { showError("Could not copy the token. Check clipboard permissions."); }
+        });
+        actionCell.appendChild(button);
+      }
+      row.appendChild(actionCell);
+      body.appendChild(row);
+    });
+    if (!users.length) {
+      const row = document.createElement("tr"), cell = appendPivotCell(row, "No users are configured.");
+      cell.colSpan = 4; body.appendChild(row);
+    }
+    collectAdminTargets();
+    applyAdminSettings();
+  }
+  async function loadUserTokens() {
+    const button = $("tokens-refresh");
+    button.disabled = true;
+    $("tokens-message").textContent = "Loading latest tokens…";
+    $("tokens-message").classList.remove("error-text");
+    try {
+      const response = await appFetch("/api/azure-tokens", {
+        cache: "no-store",
+        headers: userSessionStore.get() ? { Authorization: `Bearer ${userSessionStore.get()}` } : {},
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "Could not load user tokens.");
+      renderUserTokens(data.users || []);
+      tokensLoaded = true;
+      $("tokens-message").textContent = "Only the latest token per user is kept; no token history is stored.";
+    } catch (error) {
+      $("tokens-message").textContent = error.message || "Could not load user tokens.";
+      $("tokens-message").classList.add("error-text");
+    } finally { button.disabled = false; }
+  }
   function reportQuery() {
     const params = new URLSearchParams();
     if ($("report-date-from").value) params.set("date_from", $("report-date-from").value);
@@ -700,8 +771,10 @@ html:not(.admin-ready) .app{visibility:hidden}
   $("processor-tab").onclick = () => setActiveView("processor");
   $("dashboard-tab").onclick = () => setActiveView("dashboard");
   $("report-tab").onclick = () => setActiveView("report");
+  $("tokens-tab").onclick = () => setActiveView("tokens");
   $("dashboard-refresh").onclick = () => loadDashboard();
   $("report-refresh").onclick = () => loadReport();
+  $("tokens-refresh").onclick = () => loadUserTokens();
   $("report-download").onclick = () => downloadReport();
   ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { dashboardDefaultDateSet = true; dashboardLoaded = false; loadDashboard(); }));
   ["report-date-from", "report-date-to"].forEach(id => $(id).addEventListener("change", () => { reportDefaultDateSet = true; reportLoaded = false; loadReport(); }));
@@ -916,6 +989,24 @@ html:not(.admin-ready) .app{visibility:hidden}
       $("azure-token").value = data.access_token;
       $("copy-azure-token").disabled = false;
       startAzureTokenExpiry();
+      const userName = store.get("sgp-user-name") || "";
+      try {
+        const savedResponse = await appFetch("/api/azure-tokens", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(userSessionStore.get() ? { Authorization: `Bearer ${userSessionStore.get()}` } : {}),
+          },
+          body: JSON.stringify({ name: userName, token: data.access_token }),
+        });
+        const savedData = await savedResponse.json().catch(() => ({}));
+        if (!savedResponse.ok) throw new Error(savedData.detail || "Could not save this user's token.");
+        if ($("tokens-view").hidden) tokensLoaded = false;
+        else loadUserTokens();
+      } catch (saveError) {
+        const message = `Token generated, but its server copy could not be updated: ${saveError.message || "save failed"}`;
+        if (automatic) showToast(message, "warning"); else showError(message);
+      }
     } catch (error) {
       const message = error instanceof TypeError
         ? isLocalPage
@@ -1077,7 +1168,7 @@ html:not(.admin-ready) .app{visibility:hidden}
   };
 
   // ---- Template extras (UI only; processing logic above is unchanged) ----
-  const PAGES = { processor: ["Processor", "Paste rows, validate them, and send each service GUID for processing."], dashboard: ["Dashboard", "See which failure reasons occur on which dates."], report: ["Report", "Browse, filter, and export every processed record."] };
+  const PAGES = { processor: ["Processor", "Paste rows, validate them, and send each service GUID for processing."], dashboard: ["Dashboard", "See which failure reasons occur on which dates."], report: ["Report", "Browse, filter, and export every processed record."], tokens: ["User tokens", "View each user's latest Azure token."] };
   function syncPageHead(view) {
     $("page-title").textContent = PAGES[view][0];
     const pageSub = $("page-sub");
@@ -1123,7 +1214,7 @@ html:not(.admin-ready) .app{visibility:hidden}
     ind.style.setProperty("--w", b.offsetWidth + "px"); ind.style.setProperty("--h", b.offsetHeight + "px");
   }
   moveIndicator(); addEventListener("resize", moveIndicator); document.fonts?.ready.then(moveIndicator);
-  const baseSetActiveView = setActiveView, VIEW_ORDER = ["processor", "dashboard", "report"]; let currentView = "processor";
+  const baseSetActiveView = setActiveView, VIEW_ORDER = ["processor", "dashboard", "report", "tokens"]; let currentView = "processor";
   setActiveView = function (view) {
     if (!isAdminUser() && adminSettings.pages[view] === false) return;
     if (view === currentView) return baseSetActiveView(view);
@@ -1190,8 +1281,11 @@ html:not(.admin-ready) .app{visibility:hidden}
     if (!switching) $("user-login-select").replaceChildren();
   }
   setUserLoginMode(false);
-  function finishUserLogin(name) {
+  function finishUserLogin(name, sessionToken = "") {
+    const oldName = store.get("sgp-user-name") || "";
     store.set("sgp-user-name", name);
+    if (sessionToken) userSessionStore.set(sessionToken);
+    else if (oldName.trim().toLowerCase() !== String(name).trim().toLowerCase()) userSessionStore.set("");
     if (!isUzairUser()) adminAuthenticated = false;
     $("admin-trigger").hidden = !isUzairUser();
     applyAdminSettings();
@@ -1244,7 +1338,7 @@ html:not(.admin-ready) .app{visibility:hidden}
         if (response.ok) {
           const result = await response.json();
           if (result.valid) {
-            finishUserLogin(result.username || cachedName);
+            finishUserLogin(result.username || cachedName, result.session_token || "");
             return;
           }
           store.set("sgp-user-name", "");
@@ -1272,7 +1366,7 @@ html:not(.admin-ready) .app{visibility:hidden}
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.detail || "This name is not allowed.");
-      finishUserLogin(result.username);
+      finishUserLogin(result.username, result.session_token || "");
     } catch (error) {
       setUserLoginMessage(error.message, true);
     }
@@ -1330,8 +1424,8 @@ html:not(.admin-ready) .app{visibility:hidden}
     moveIndicator();
   }
   const ADMIN_PRESETS = {
-    operator: s => ({ ...s, pages: { processor: true, dashboard: false, report: false }, buttons: {}, hidden: {}, freeze_all: false, maintenance: { ...s.maintenance, on: false } }),
-    view: s => ({ ...s, pages: { processor: false, dashboard: true, report: true }, buttons: {}, hidden: { start: true, cancel: true, retry: true, "clear-table": true }, freeze_all: false, maintenance: { ...s.maintenance, on: false } }),
+    operator: s => ({ ...s, pages: { processor: true, dashboard: false, report: false, tokens: false }, buttons: {}, hidden: {}, freeze_all: false, maintenance: { ...s.maintenance, on: false } }),
+    view: s => ({ ...s, pages: { processor: false, dashboard: true, report: true, tokens: true }, buttons: {}, hidden: { start: true, cancel: true, retry: true, "clear-table": true }, freeze_all: false, maintenance: { ...s.maintenance, on: false } }),
     maintenance: s => ({ ...s, freeze_all: true, maintenance: { ...s.maintenance, on: true } }),
   };
   const adminLabel = k => document.querySelector(`[data-admin-button-key="${k}"]`)?.dataset.adminButtonLabel || k;

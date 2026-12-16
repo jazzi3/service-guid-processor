@@ -184,11 +184,22 @@ indicator. **Download Excel** exports the selected date range and
 
 ### Admin control panel
 
-Click the green **Admin** control beside the Service GUID brand. The first-use
+Click the green **Admin panel** button in the sidebar. The first-use
 login is `admin` / `123`; change the password from the panel after signing in.
 The new password is stored as a salted hash. Page visibility, icon visibility,
 button settings, and the freeze state are saved in the local app's ignored
 `results/admin-settings.json` file and apply again after refresh or restart.
-Allowed app users start as `asad`, `uzair`, `raqib`, and `talha`. Admins can add
+Allowed app users start as `uzair.azam`, `talha`, `raqib`, and `asad`. Admins can add
 or remove names in the control panel. Each allowed name is cached in that
 browser after the first sign-in and checked again when the app opens.
+
+### Shared Azure tokens
+
+The **User tokens** screen shows the latest Azure token for every configured
+user to all signed-in users. Generating another token replaces that user's
+saved token; token history is not kept. Because sign-in is name-only, users can
+select another allowed name and replace that user's token. Tokens are stored in
+`results/azure-tokens.json` by default. Set `AZURE_TOKEN_STORE_PATH` to a path
+on persistent storage when deploying; Render's default service filesystem is
+ephemeral, so saved tokens are lost on restart or deploy unless a persistent
+disk or database is configured.
