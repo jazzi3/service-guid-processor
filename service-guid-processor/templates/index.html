@@ -352,7 +352,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
     <header class="admin-header"><span class="admin-live"><i></i> Admin</span><h2 id="admin-title">Sign in</h2><button type="button" id="admin-close" class="icon" aria-label="Close admin panel">×</button></header>
     <div class="admin-body">
       <form id="admin-login-form" class="admin-login">
-        <div><label for="admin-username">Username</label><input id="admin-username" autocomplete="username" value="admin" required></div>
+        <div><label for="admin-username">Username</label><input id="admin-username" autocomplete="username" required></div>
         <div><label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" required></div>
         <button type="submit" class="primary">Sign in</button>
       </form>
@@ -430,7 +430,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
   $("report-date-from").value = localDateString(); $("report-date-to").value = localDateString();
 
   function showError(text) { $("message").textContent = text || ""; if (text) showToast(text, "error"); }
-  function showToast(text, type = "success") { const t = $("toast"); t.textContent = text; t.className = `toast show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "toast", 3500); }
+  function showToast(text, type = "success") { const t = $("toast"); t.textContent = text; t.className = `toast show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "toast", type === "error" ? Math.max(6000, String(text).length * 70) : 3500); }
   function escapeHtml(v) { return String(v).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;" }[c])); }
   function setActiveView(view) {
     if (adminSettings.pages[view] === false) return;
@@ -509,7 +509,8 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
     $("reason-chart-bars").replaceChildren();
     if (from && to && from > to) {
       $("dashboard-message").textContent = "Date From must be on or before Date To.";
-      $("dashboard-message").classList.add("error-text"); $("dashboard-refresh").disabled = false; return;
+      $("dashboard-message").classList.add("error-text"); $("dashboard-refresh").disabled = false;
+      setTableStatus("pivot-table", "Select a valid date range.", { error: true }); $("dashboard-count").textContent = ""; return;
     }
     const controller = dashboardController = new AbortController();
     const params = new URLSearchParams(); if (from) params.set("date_from", from); if (to) params.set("date_to", to);
@@ -567,11 +568,13 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
     reportController = null;
     if (!from || !to) {
       $("report-message").textContent = "Select both Date From and Date To.";
-      $("report-message").classList.add("error-text"); $("report-refresh").disabled = false; return;
+      $("report-message").classList.add("error-text"); $("report-refresh").disabled = false;
+      setTableStatus("report-table", "Select both Date From and Date To.", { error: true }); $("report-count").textContent = ""; return;
     }
     if (from > to) {
       $("report-message").textContent = "Date From must be on or before Date To.";
-      $("report-message").classList.add("error-text"); $("report-refresh").disabled = false; return;
+      $("report-message").classList.add("error-text"); $("report-refresh").disabled = false;
+      setTableStatus("report-table", "Select a valid date range.", { error: true }); $("report-count").textContent = ""; return;
     }
     const controller = reportController = new AbortController();
     $("report-message").textContent = "Loading data…";
@@ -631,8 +634,9 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
     reportSearchTimer = setTimeout(() => { reportLoaded = false; loadReport(); }, 300);
   });
   function gridValues() { return [...document.querySelectorAll('#guid-rows input[data-field="serviceguid"]')].map(i => i.value.trim()).filter(Boolean); }
+  function uniqueGuids() { const seen = new Set(); return gridValues().filter(value => { const key = value.toUpperCase(); if (seen.has(key)) return false; seen.add(key); return true; }); }
   function updateCount() {
-    const n = new Set(gridValues()).size;
+    const n = new Set(gridValues().map(value => value.toUpperCase())).size;
     $("input-count").textContent = n ? `${$("guid-rows").rows.length} rows · ${n} unique GUIDs` : "";
     $("clear-table").hidden = ![...$("guid-rows").querySelectorAll("input")].some(input => input.value.trim());
     $("empty").hidden = !$("clear-table").hidden;
@@ -649,7 +653,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
   function rebuildGuidRowsByValue() {
     guidRowsByValue.clear();
     document.querySelectorAll('#guid-rows input[data-field="serviceguid"]').forEach(input => {
-      const guid = input.value.trim();
+      const guid = input.value.trim().toUpperCase();
       if (guid) {
         const rows = guidRowsByValue.get(guid) || [];
         rows.push(input.closest("tr"));
@@ -764,7 +768,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
     $("live-status").textContent = data.state === "processing" ? "In progress" : data.state === "completed" ? "Complete" : data.state;
     $("live-status").dataset.state = data.state;
     resultsToRender.forEach(r => {
-      const rows = guidRowsByValue.get(r.serviceGUID.trim()) || [];
+      const rows = guidRowsByValue.get(String(r.serviceGUID || "").trim().toUpperCase()) || [];
       const resp = r.DisplayResponse || r.Response || "", ok = r.Status === "Success";
       rows.forEach(row => {
         row.dataset.response = r.Response || resp; row.dataset.status = r.Status; row.dataset.ok = ok ? "1" : "0";
@@ -915,7 +919,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
     e.preventDefault(); showError("");
     const processingCodes = PROCESSING_REGIONS[selectedRegion];
     if (!processingCodes) return showError("Error While Parsing the data");
-    const token = $("token").value.trim(), direct = [...new Set(gridValues())].join("\n");
+    const token = $("token").value.trim(), direct = uniqueGuids().join("\n");
     const populatedRows = [...$("guid-rows").rows].map((row, index) => ({
       index: index + 1, date: row.querySelector('[data-field="Date"]').value.trim(), serviceguid: row.querySelector('[data-field="serviceguid"]').value.trim()
     })).filter(row => row.date || row.serviceguid);
@@ -954,30 +958,31 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
     const socketUrl = new URL(apiUrl(`/ws/jobs/${encodeURIComponent(id)}`));
     socketUrl.protocol = socketUrl.protocol === "https:" ? "wss:" : "ws:";
     socket = new WebSocket(socketUrl);
-    socket.onmessage = event => { const data = JSON.parse(event.data); render(data); if (data.state === "completed" || data.state === "cancelled") socket.close(); };
-    socket.onerror = () => showError("Live progress connection failed. Refresh to reconnect.");
+    socket.onmessage = event => { const data = JSON.parse(event.data); render(data); if ((data.state === "completed" || data.state === "cancelled") && data.workbook_status !== "saving") socket.close(); };
+    socket.onerror = () => showError("Live connection lost. The job may still be running on the server.");
   }
   $("cancel").onclick = async () => { if (jobId) await fetch(apiUrl(`/api/jobs/${jobId}/cancel`), { method: "POST" }); };
   $("download").onclick = () => {
     const rows = [...$("guid-rows").rows].map(row => [...row.querySelectorAll("input")].map(input => input.value).concat(row.dataset.status || "", row.dataset.response || ""));
-    const csv = [[...INPUT_FIELDS, "Status", "Response"], ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const csv = [[...INPUT_FIELDS, "Status", "Response"], ...rows].map(row => row.map(value => `"${String(value).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a"); link.href = url; link.download = "service-guid-results.csv"; document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   $("retry").onclick = async () => {
     const response = await fetch(apiUrl(`/api/jobs/${jobId}/retry`), { method: "POST" }); const data = await response.json();
     if (!response.ok) return showError(data.detail);
-    $("completion").textContent = ""; $("retry").hidden = true; connect(data.job_id);
+    $("completion").textContent = ""; $("retry").hidden = true; $("start").disabled = true; lockFirstCell(true); connect(data.job_id);
   };
 
   // ---- Template extras (UI only; processing logic above is unchanged) ----
   const PAGES = { processor: ["Processor", "Paste rows, validate them, and send each service GUID for processing."], dashboard: ["Dashboard", "See which failure reasons occur on which dates."], report: ["Report", "Browse, filter, and export every processed record."] };
-  Object.keys(PAGES).forEach(name => $(`${name}-tab`).addEventListener("click", () => {
-    $("page-title").textContent = PAGES[name][0];
+  function syncPageHead(view) {
+    $("page-title").textContent = PAGES[view][0];
     const pageSub = $("page-sub");
-    if (pageSub) pageSub.textContent = PAGES[name][1];
-  }));
+    if (pageSub) pageSub.textContent = PAGES[view][1];
+  }
+  syncPageHead("processor");
   const syncThemeButton = () => $("theme-toggle").querySelector(".lbl").textContent = document.documentElement.dataset.theme === "dark" ? "Light theme" : "Dark theme";
   $("theme-toggle").onclick = () => { const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; store.set("sgp-theme", next); syncThemeButton(); };
   syncThemeButton();
@@ -1002,7 +1007,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
   let openTimer, closeTimer;
   const setOpen = on => { clearTimeout(openTimer); clearTimeout(closeTimer); side.classList.toggle("open", on || document.body.classList.contains("pinned")); };
   const wantOpen = () => { clearTimeout(closeTimer); clearTimeout(openTimer); openTimer = setTimeout(() => setOpen(true), 90); };
-  const wantClose = delay => { clearTimeout(openTimer); clearTimeout(closeTimer); closeTimer = setTimeout(() => setOpen(false), delay ?? 420); };
+  const wantClose = delay => { clearTimeout(openTimer); clearTimeout(closeTimer); closeTimer = setTimeout(() => { if (!side.matches(":hover")) setOpen(false); }, delay ?? 420); };
   side.addEventListener("mouseenter", wantOpen); side.addEventListener("mouseleave", () => wantClose());
   side.addEventListener("focusin", wantOpen); side.addEventListener("focusout", e => { if (!side.contains(e.relatedTarget)) wantClose(200); });
   function setPinned(on) {
@@ -1023,6 +1028,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
     if (view === currentView) return baseSetActiveView(view);
     document.documentElement.style.setProperty("--dir", VIEW_ORDER.indexOf(view) > VIEW_ORDER.indexOf(currentView) ? 1 : -1);
     currentView = view;
+    syncPageHead(view);
     const swap = () => { baseSetActiveView(view); moveIndicator(); };
     if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(swap);
     else { swap(); const el = $(`${view}-view`); el.classList.remove("view-enter"); void el.offsetWidth; el.classList.add("view-enter"); }
@@ -1068,7 +1074,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
     credBtn.querySelector(".dot").dataset.level = level;
     credBtn.querySelector(".lbl").textContent = `Credentials · ${selectedRegion}`;
     credBtn.title = `Credentials: Bearer ${rows.bearer.text.toLowerCase()}, Azure ${rows.azure.text.toLowerCase()}`;
-    if (lastLevel && lastLevel !== "bad" && level === "bad") { setDrawer(true); showToast("Bearer token expired. Paste a new one."); }
+    if (lastLevel && lastLevel !== "bad" && level === "bad" && rows.bearer.text === "Expired") { setDrawer(true); showToast("Bearer token expired. Paste a new one."); }
     lastLevel = level;
   }
   ["token", "azure-token"].forEach(id => $(id).addEventListener("input", refreshCreds));
@@ -1172,7 +1178,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
     const appButtons = [...document.querySelectorAll("button")]
       .filter(button => button.id !== "admin-trigger" && !button.closest("#admin-overlay") && !button.closest("#user-login-overlay"));
     appButtons.forEach((button, index) => {
-      if (!button.id) button.id = `admin-app-button-${index + 1}`;
+      if (!button.id) button.id = button.dataset.region ? `region-${button.dataset.region.toLowerCase()}` : `admin-app-button-${index + 1}`;
       const key = button.id;
       const label = button.getAttribute("aria-label") || button.title || button.dataset.tip || button.textContent.trim() || key;
       button.dataset.adminButtonKey = key;
@@ -1248,6 +1254,7 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
       const snapshot = JSON.stringify(adminSettings);
       try {
         adminSettings = await adminRequest("/api/admin/settings", { method: "PUT", body: snapshot });
+        store.set("sgp-admin", JSON.stringify(adminSettings));
         applyAdminSettings();
         setAdminMessage("Changes saved.", "success");
       } catch (error) {
@@ -1317,12 +1324,14 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
         ? [...document.querySelectorAll("svg[data-admin-icon-key]")].map(icon => icon.dataset.adminIconKey)
         : [...document.querySelectorAll("button[data-admin-button-key]")].map(button => button.dataset.adminButtonKey);
     adminSettings[section] = Object.fromEntries(keys.map(key => [key, value]));
+    if (section === "pages") adminSettings.pages.processor = true;
     applyAdminSettings();
     renderAdminControls();
     queueAdminSave();
   }
   function showAdminDashboard(settings) {
     adminSettings = settings;
+    store.set("sgp-admin", JSON.stringify(settings));
     document.querySelector(".admin-window").classList.remove("login-only");
     $("admin-title").textContent = "Control panel";
     $("admin-login-form").hidden = true;
@@ -1433,9 +1442,13 @@ body.user-login-active .view-tabs,body.user-login-active .side-foot{pointer-even
       }
     }, true);
   });
+  try {
+    const cached = JSON.parse(store.get("sgp-admin") || "null");
+    if (cached && typeof cached === "object") { adminSettings = cached; applyAdminSettings(); }
+  } catch {}
   fetch(adminApiUrl("/api/ui-settings"), { cache: "no-store" })
     .then(response => response.ok ? response.json() : null)
-    .then(settings => { if (settings) { adminSettings = settings; applyAdminSettings(); } })
+    .then(settings => { if (settings) { adminSettings = settings; store.set("sgp-admin", JSON.stringify(settings)); applyAdminSettings(); } })
     .catch(() => {});
   initializeUserLogin();
 </script>
