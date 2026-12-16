@@ -167,14 +167,12 @@ body{--rw:72px}body.pinned{--rw:236px}
 #generate-azure-token{display:inline-flex;align-items:center;gap:6px}
 #azure-auto-toggle[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 .user-switch-cancel{width:100%}
-.brand{position:relative}
 .side:not(.open) .brand{gap:2px;padding-left:0;padding-right:0}
 .side:not(.open) .brand .logo{width:26px;height:26px}
-.admin-trigger{position:absolute;right:0;top:3px;width:27px;height:27px;padding:0;border:1px solid #36b775;background:#116b43;color:#fff;border-radius:999px;display:grid;place-items:center;z-index:2}
-.side:not(.open) .admin-trigger{position:static;width:20px;height:20px;flex:none}
+.admin-trigger{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:1px solid #36b775;border-radius:9px;background:#116b43;color:#fff;text-align:left;font-weight:700}
 .admin-trigger:hover:not(:disabled){background:#168653;color:#fff}
-.admin-trigger i{width:8px;height:8px;border-radius:50%;background:#8df0ae;box-shadow:0 0 0 3px #ffffff22}
-.admin-trigger{position:static;flex:none}
+.admin-trigger i{width:9px;height:9px;flex:none;border-radius:50%;background:#8df0ae;box-shadow:0 0 0 3px #ffffff22}
+.side:not(.open) .admin-trigger{justify-content:center;padding:9px 10px}
 .admin-window.login-only .admin-live{display:none}
 .admin-window.login-only #admin-title{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .admin-window.login-only .admin-header{justify-content:flex-end;padding:10px 12px 0;border:0}
@@ -256,13 +254,15 @@ html:not(.admin-ready) .app{visibility:hidden}
 <body class="user-login-active">
 <div class="app">
 <aside class="side">
-  <div class="brand"><div class="logo">G</div><div class="lbl"><b>Service GUID</b><span>Batch processor</span></div><button type="button" id="admin-trigger" class="admin-trigger" aria-label="Open admin control panel" hidden><i aria-hidden="true"></i></button></div>
+  <div class="brand"><div class="logo">G</div><div class="lbl"><b>Service GUID</b><span>Batch processor</span></div></div>
   <nav class="view-tabs" aria-label="Application views"><span class="nav-ind" aria-hidden="true"></span>
     <button type="button" id="processor-tab" class="active" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Processor</span></button>
     <button type="button" id="dashboard-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Dashboard</span></button>
     <button type="button" id="report-tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></svg><span class="lbl">Report</span></button>
   </nav>
   <div class="side-foot">
+    <button type="button" id="switch-user" title="Switch user"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="10" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg><span class="lbl">Switch user</span></button>
+    <button type="button" id="admin-trigger" class="admin-trigger" aria-label="Open admin control panel" title="Open admin control panel" hidden><i aria-hidden="true"></i><span class="lbl">Admin panel</span></button>
     <button type="button" id="cred-btn" aria-haspopup="dialog" aria-expanded="false" title="Credentials"><span class="kwrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65M18 5l3 3M15 8l2 2"/></svg><i class="dot" data-level="bad"></i></span><span class="lbl">Credentials</span></button>
     <button type="button" id="theme-toggle" title="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="lbl">Theme</span></button>
     <button type="button" id="pin" aria-pressed="false" title="Keep the sidebar open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z"/></svg><span class="lbl">Pin sidebar</span></button>
@@ -277,7 +277,6 @@ html:not(.admin-ready) .app{visibility:hidden}
       <div id="processor-view" data-admin-page="processor">
       <div class="toolbar">
         <div class="left"><h2>Input data</h2><span id="input-count" class="muted small"></span></div>
-        <button type="button" id="switch-user">Switch user</button>
         <div class="azure-actions" role="group" aria-label="Azure token">
           <label for="azure-token">Azure token</label>
           <input id="azure-token" type="password" autocomplete="off" placeholder="Generate Azure token">
@@ -320,7 +319,7 @@ html:not(.admin-ready) .app{visibility:hidden}
 
     <div id="dashboard-view" data-admin-page="dashboard" hidden>
       <div class="dashboard-heading">
-        <div><h2>Failure reasons by date</h2><p>All available dates are shown by default; choose dates to narrow the results.</p></div>
+        <div><h2>Failure reasons by date</h2><p>The latest available date is selected by default; clear both dates to view all history.</p></div>
         <button type="button" id="dashboard-refresh">Refresh data</button>
       </div>
       <div class="dashboard-filters">
@@ -335,7 +334,7 @@ html:not(.admin-ready) .app{visibility:hidden}
 
     <div id="report-view" data-admin-page="report" hidden>
       <div class="dashboard-heading">
-        <div><h2>Processing report</h2><p>All spreadsheet rows are shown by default; choose dates to narrow the results.</p></div>
+        <div><h2>Processing report</h2><p>The latest available date is selected by default; clear both dates to view all history.</p></div>
         <div class="tools"><button type="button" id="report-refresh">Refresh data</button><button type="button" id="report-download" class="primary">Download Excel</button></div>
       </div>
       <div class="dashboard-filters">
@@ -430,8 +429,11 @@ html:not(.admin-ready) .app{visibility:hidden}
     BD: { organization: "U002", group: "D600", source: "D600" },
     PK: { organization: "U001", group: "D601", source: "D601" },
   };
-  let selectedRegion = "BD";
+  let selectedRegion = "BD", dashboardDefaultDateSet = false, reportDefaultDateSet = false, currentDataMaxDate = "";
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  let adminAuthenticated = false;
+  const isUzairUser = () => (store.get("sgp-user-name") || "").trim().toLowerCase() === "uzair.azam";
+  const isAdminUser = () => isUzairUser() && adminAuthenticated;
   const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:8000" : location.origin;
   const LOCAL_TOKEN_HELPER_URL = "http://127.0.0.1:8765";
   const isLocalPage = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -471,7 +473,7 @@ html:not(.admin-ready) .app{visibility:hidden}
   function showToast(text, type = "success") { const t = $("toast"); t.textContent = text; t.className = `toast show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "toast", type === "error" ? Math.max(6000, String(text).length * 70) : 3500); }
   function escapeHtml(v) { return String(v).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;" }[c])); }
   function setActiveView(view) {
-    if (adminSettings.pages[view] === false) return;
+    if (!isAdminUser() && adminSettings.pages[view] === false) return;
     ["processor", "dashboard", "report"].forEach(name => {
       $(`${name}-view`).hidden = name !== view;
       $(`${name}-tab`).classList.toggle("active", name === view);
@@ -561,6 +563,17 @@ html:not(.admin-ready) .app{visibility:hidden}
       const response = await appFetch(`/api/dashboard${query ? `?${query}` : ""}`, { cache: "no-store", signal: controller.signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not load dashboard data.");
+      currentDataMaxDate = data.max_date || currentDataMaxDate;
+      if (!dashboardDefaultDateSet) {
+        dashboardDefaultDateSet = true;
+        if (!from && !to && data.max_date) {
+          $("date-from").value = data.max_date;
+          $("date-to").value = data.max_date;
+          dashboardLoaded = false;
+          await loadDashboard();
+          return;
+        }
+      }
       renderPivot(data); dashboardLoaded = true;
       $("dashboard-message").textContent = `Dashboard updated for ${from || "earliest date"} to ${to || "latest date"}.`;
     } catch (error) {
@@ -615,6 +628,24 @@ html:not(.admin-ready) .app{visibility:hidden}
     $("report-count").textContent = "Loading…";
     setTableStatus("report-table", "Loading processing report…", { loading: true });
     try {
+      if (!reportDefaultDateSet && !from && !to && !$('report-document-number').value.trim()) {
+        let latestDate = currentDataMaxDate;
+        if (!latestDate) {
+          const dateResponse = await appFetch("/api/dashboard", { cache: "no-store", signal: controller.signal });
+          const dateData = await dateResponse.json();
+          if (!dateResponse.ok) throw new Error(dateData.detail || "Could not load current data date.");
+          latestDate = dateData.max_date || "";
+          currentDataMaxDate = latestDate;
+        }
+        reportDefaultDateSet = true;
+        if (latestDate) {
+          $("report-date-from").value = latestDate;
+          $("report-date-to").value = latestDate;
+          reportLoaded = false;
+          await loadReport();
+          return;
+        }
+      }
       const response = await appFetch(`/api/report?${reportQuery()}`, { cache: "no-store", signal: controller.signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Could not load report data.");
@@ -660,8 +691,8 @@ html:not(.admin-ready) .app{visibility:hidden}
   $("dashboard-refresh").onclick = () => loadDashboard();
   $("report-refresh").onclick = () => loadReport();
   $("report-download").onclick = () => downloadReport();
-  ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { dashboardLoaded = false; loadDashboard(); }));
-  ["report-date-from", "report-date-to"].forEach(id => $(id).addEventListener("change", () => { reportLoaded = false; loadReport(); }));
+  ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { dashboardDefaultDateSet = true; dashboardLoaded = false; loadDashboard(); }));
+  ["report-date-from", "report-date-to"].forEach(id => $(id).addEventListener("change", () => { reportDefaultDateSet = true; reportLoaded = false; loadReport(); }));
   let reportSearchTimer;
   $("report-document-number").addEventListener("input", () => {
     clearTimeout(reportSearchTimer);
@@ -1082,7 +1113,7 @@ html:not(.admin-ready) .app{visibility:hidden}
   moveIndicator(); addEventListener("resize", moveIndicator); document.fonts?.ready.then(moveIndicator);
   const baseSetActiveView = setActiveView, VIEW_ORDER = ["processor", "dashboard", "report"]; let currentView = "processor";
   setActiveView = function (view) {
-    if (adminSettings.pages[view] === false) return;
+    if (!isAdminUser() && adminSettings.pages[view] === false) return;
     if (view === currentView) return baseSetActiveView(view);
     document.documentElement.style.setProperty("--dir", VIEW_ORDER.indexOf(view) > VIEW_ORDER.indexOf(currentView) ? 1 : -1);
     currentView = view;
@@ -1149,7 +1180,9 @@ html:not(.admin-ready) .app{visibility:hidden}
   setUserLoginMode(false);
   function finishUserLogin(name) {
     store.set("sgp-user-name", name);
-    $("admin-trigger").hidden = String(name).trim().toLowerCase() !== "uzair.azam";
+    if (!isUzairUser()) adminAuthenticated = false;
+    $("admin-trigger").hidden = !isUzairUser();
+    applyAdminSettings();
     setUserLoginMode(false);
     userLoginOverlay.hidden = true;
     document.body.classList.remove("user-login-active");
@@ -1268,20 +1301,20 @@ html:not(.admin-ready) .app{visibility:hidden}
   const adminGroup = b => { const p = b.closest("[data-admin-page]"); return p ? PAGES[p.dataset.adminPage][0] : b.closest("#cred-drawer") ? "Credentials" : "Sidebar"; };
   const maintBanner = document.createElement("div"); maintBanner.id = "maint-banner"; maintBanner.hidden = true; document.querySelector("main").prepend(maintBanner);
   function applyAdminSettings() {
-    const s = adminSettings = normAdmin(adminSettings), m = s.maintenance;
+    const s = adminSettings = normAdmin(adminSettings), m = s.maintenance, admin = isAdminUser();
     document.querySelectorAll("[data-admin-page]").forEach(page => {
-      const on = s.pages[page.dataset.adminPage] !== false;
+      const on = admin || s.pages[page.dataset.adminPage] !== false;
       page.hidden = !on || page.dataset.adminPage !== currentView;
       const tab = $(`${page.dataset.adminPage}-tab`); if (tab) tab.hidden = !on;
     });
-    document.querySelectorAll("svg[data-admin-icon-key]").forEach(i => { i.dataset.adminIconHidden = String(s.icons[i.dataset.adminIconKey] === false); });
+    document.querySelectorAll("svg[data-admin-icon-key]").forEach(i => { i.dataset.adminIconHidden = String(!admin && s.icons[i.dataset.adminIconKey] === false); });
     document.querySelectorAll("button[data-admin-button-key]").forEach(b => {
-      const k = b.dataset.adminButtonKey, blocked = s.freeze_all || s.buttons[k] === false || Boolean(s.hidden[k]) || (m.on && ["start", "retry"].includes(k));
-      b.dataset.adminBlocked = String(blocked); b.dataset.adminHidden = String(Boolean(s.hidden[k]));
+      const k = b.dataset.adminButtonKey, blocked = !admin && (s.freeze_all || s.buttons[k] === false || Boolean(s.hidden[k]) || (m.on && ["start", "retry"].includes(k)));
+      b.dataset.adminBlocked = String(blocked); b.dataset.adminHidden = String(!admin && Boolean(s.hidden[k]));
       b.classList.toggle("admin-locked", blocked); b.setAttribute("aria-disabled", String(blocked));
     });
-    maintBanner.hidden = !m.on; maintBanner.textContent = m.message;
-    if (s.pages[currentView] === false) { const fb = Object.keys(PAGES).find(p => s.pages[p] !== false); if (fb) setActiveView(fb); }
+    maintBanner.hidden = admin || !m.on; maintBanner.textContent = m.message;
+    if (!admin && s.pages[currentView] === false) { const fb = Object.keys(PAGES).find(p => s.pages[p] !== false); if (fb) setActiveView(fb); }
     moveIndicator();
   }
   const ADMIN_PRESETS = {
@@ -1364,6 +1397,7 @@ html:not(.admin-ready) .app{visibility:hidden}
   function resetIdle() { clearTimeout(adminIdle); if (!$("admin-content").hidden) adminIdle = setTimeout(() => adminLogout("Signed out after inactivity."), idleMs()); }
   ["pointerdown", "keydown"].forEach(ev => adminOverlay.addEventListener(ev, resetIdle));
   function showAdmin(settings) {
+    adminAuthenticated = true;
     adminSettings = normAdmin(settings); store.set("sgp-admin", JSON.stringify(adminSettings));
     adminOverlay.querySelector(".adm").classList.remove("login");
     $("admin-login-form").hidden = true; $("admin-content").hidden = false;
@@ -1372,13 +1406,14 @@ html:not(.admin-ready) .app{visibility:hidden}
   }
   async function adminLogout(msg = "Signed out.") {
     try { await adminRequest("/api/admin/logout", { method: "POST" }); } catch {}
-    adminSession.set(""); clearTimeout(adminIdle);
+    adminSession.set(""); adminAuthenticated = false; clearTimeout(adminIdle);
+    applyAdminSettings();
     adminOverlay.querySelector(".adm").classList.add("login");
     $("admin-login-form").hidden = false; $("admin-content").hidden = true; $("admin-title").textContent = "Sign in";
     setAdminMessage(msg, "success");
   }
   async function openAdminPanel() {
-    if ((store.get("sgp-user-name") || "").trim().toLowerCase() !== "uzair.azam") return;
+    if (!isUzairUser()) return;
     adminOverlay.hidden = false; setAdminMessage("");
     if (adminSession.get()) {
       try { showAdmin(await adminRequest("/api/admin/settings")); return; } catch { adminSession.set(""); }
@@ -1389,7 +1424,7 @@ html:not(.admin-ready) .app{visibility:hidden}
   const closeAdminPanel = () => { adminOverlay.hidden = true; };
   $("admin-trigger").addEventListener("click", openAdminPanel);
   document.addEventListener("keydown", e => {
-    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a" && (store.get("sgp-user-name") || "").trim().toLowerCase() === "uzair.azam") { e.preventDefault(); openAdminPanel(); }
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a" && isUzairUser()) { e.preventDefault(); openAdminPanel(); }
     if (e.key === "Escape" && !adminOverlay.hidden) closeAdminPanel();
   });
   $("admin-close").addEventListener("click", closeAdminPanel);
@@ -1462,7 +1497,7 @@ html:not(.admin-ready) .app{visibility:hidden}
   }, true);
   document.querySelectorAll("form").forEach(f => {
     if (!f.closest("#admin-overlay") && !f.closest("#user-login-overlay")) f.addEventListener("submit", e => {
-      if (adminSettings.freeze_all || adminSettings.maintenance.on) { e.preventDefault(); e.stopImmediatePropagation(); showToast("App buttons are locked by the admin.", "warning"); }
+      if (!isAdminUser() && (adminSettings.freeze_all || adminSettings.maintenance.on)) { e.preventDefault(); e.stopImmediatePropagation(); showToast("App buttons are locked by the admin.", "warning"); }
     }, true);
   });
   // load settings: cached copy first (no flash), then the server's
